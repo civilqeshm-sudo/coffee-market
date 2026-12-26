@@ -84,8 +84,8 @@ function undo(){const l=S.log[S.log.length-1],group=l.batch?S.log.filter(x=>x.ba
 function nextCode(c){const base=(Number(c)+1)*1000;return String(Math.max(base,...S.products.filter(p=>p.cat==c).map(p=>Number(p.code)||0))+1)}
 function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  $('dlg').innerHTML=`<b>${p?'ویرایش':'کالای جدید'}</b>
- <input id="name" placeholder="نام کالا" value="${esc(p?.name)}">
  <select id="cc">${CATS.map((c,i)=>`<option value="${i}">${i+1}. ${c}</option>`).join('')}</select>
+ <input id="name" placeholder="نام کالا" value="${esc(p?.name)}">
  <input id="code" inputmode="numeric" placeholder="کد (خالی = خودکار)" value="${esc(p?.code)}">
  <label>واحد<select id="u"><option value="pc">عدد</option><option value="g">گرم (فله)</option></select></label>
  <label>اندازه هر بسته پلمب (سیلندر = ۳۰۰۰). اگر بسته‌ای نیست، خالی<input id="pk" inputmode="numeric" value="${p?.pack||''}"></label>
