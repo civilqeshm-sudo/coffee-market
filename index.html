@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4b2e1e">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<title>قهوه مارکت سیرجان</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Tahoma,sans-serif;background:#f6f1ea;color:#2b1d14;padding-bottom:70px}
+header{background:#4b2e1e;color:#fff;padding:14px 16px;font-weight:bold}
+main{padding:12px}input,select,button{font:inherit;padding:10px;border:1px solid #cdbcab;border-radius:8px;width:100%;margin:4px 0;background:#fff;color:inherit}
+button{background:#7a4a2e;color:#fff;border:0}button.alt{background:#e7dccf;color:#2b1d14}button.del{background:#a33}
+.card{background:#fff;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px;align-items:center}
+.card img{width:52px;height:52px;object-fit:cover;border-radius:6px}.card div{flex:1}small{color:#76665a}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:#fff;border-top:1px solid #ddd}
+dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
+</style></head><body>
+<header>قهوه مارکت سیرجان</header><main id="main"></main>
+<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
+<dialog id="dlg"></dialog>
+<script>
+const CATS=['دان قهوه','قهوه فله','کپسول قهوه','قهوه سیلندری','سیروپ‌ها','پودریجات داخلی','دستگاه‌های قهوه‌ساز','دمنوش‌ها','چای','اکسسوری','تراول ماگ','شیکر ورزشی','قمقمه','قوری، لیوان و ماگ','شکلات‌ها','پودریجات خارجی'];
+let S={products:[],log:[]},db,view='list',q='',cat='';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫\/]/g,'.').trim();
+const num=id=>{const n=Number(en($(id).value));return isFinite(n)&&n>0?n:0};
+const fa=n=>Number(n).toLocaleString('fa-IR');
+const unit=p=>p.unit==='g'?'گرم':'عدد';
+const save=()=>{const r=db.transaction('s','readwrite');r.objectStore('s').put(S,'state');r.onerror=r.onabort=()=>alert('ذخیره نشد! حافظه گوشی را بررسی کنید.')};
+const find=id=>S.products.find(p=>p.id===id);
+const stockText=p=>(p.pack?`پلمب: ${fa(p.sealed)} بسته | باز: ${fa(p.open)} ${unit(p)}`:`موجودی: ${fa(p.open)} ${unit(p)}`);
+function show(v){view=v;const m=$('main');
+ if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><select id="c"><option value="">همه دسته‌ها</option>${CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><div id="items"></div>`;
+  $('c').value=cat;$('q').oninput=e=>{q=e.target.value;items()};$('c').onchange=e=>{cat=e.target.value;items()};items()}
+ if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
+  if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
+ if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><button onclick="exp()">دانلود پشتیبان</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".json" onchange="imp(this.files[0])"></label>`}
+function items(){const t=en(q);$('items').innerHTML=S.products.filter(p=>(cat===''||p.cat==cat)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <small>کد ${esc(p.code)}</small><br><small>${stockText(p)}</small></div></div>`).join('')||'<p>کالایی نیست.</p>'}
+function close_(){$('dlg').close();show(view)}
+function open_(id){const p=find(id),others=S.products.filter(x=>x.id!==id&&!x.pack&&x.unit===p.unit);
+ $('dlg').innerHTML=`<b>${esc(p.name)}</b><br><small>${stockText(p)}</small>
+ <input id="n" inputmode="decimal" placeholder="مقدار (${unit(p)})">
+ <button onclick="move('${id}','فروش','open')">فروش</button>
+ <button class="alt" onclick="move('${id}','ورود','open')">افزودن به موجودی ${p.pack?'باز':''}</button>
+ ${p.pack?`<hr><input id="k" inputmode="numeric" placeholder="تعداد بسته پلمب">
+ <button onclick="move('${id}','فروش بسته','sealed')">فروش بسته پلمب</button>
+ <button class="alt" onclick="move('${id}','ورود بسته','sealed')">ورود بسته پلمب</button>
+ <label>مقصد باز کردن<select id="to"><option value="${id}">همین کالا (بخش باز)</option>${others.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select></label>
+ <button onclick="openPack('${id}')">باز کردن یک بسته (${fa(p.pack)} ${unit(p)})</button>`:''}
+ <hr><button class="alt" onclick="edit('${id}')">ویرایش مشخصات</button><button class="alt" onclick="close_()">بستن</button>`;
+ $('dlg').showModal()}
+function record(p,type,qty,changes){S.log.push({t:Date.now(),name:p.name,type,qty,changes});save();close_()}
+function move(id,type,field){const p=find(id),n=num(field==='sealed'?'k':'n');
+ if(!n||(field==='sealed'&&!Number.isInteger(n)))return alert('مقدار درست وارد کنید.');
+ const d=type.startsWith('فروش')?-n:n;if(p[field]+d<0)return alert('موجودی کافی نیست.');
+ p[field]+=d;record(p,type,n,[[id,field,d]])}
+function openPack(id){const p=find(id),to=find($('to').value);if(p.sealed<1)return alert('بسته پلمب ندارید.');
+ p.sealed--;to.open+=p.pack;record(p,'باز کردن بسته',1,[[id,'sealed',-1],[to.id,'open',p.pack]])}
+function undo(){const l=S.log[S.log.length-1];
+ if(l.changes.some(([id,f,d])=>find(id)&&find(id)[f]-d<0))return alert('امکان برگرداندن نیست.');
+ if(!confirm('آخرین عملیات برگردد؟'))return;
+ l.changes.forEach(([id,f,d])=>{const p=find(id);if(p)p[f]-=d});S.log.pop();save();show('log')}
+function nextCode(c){const base=(Number(c)+1)*1000;return String(Math.max(base,...S.products.filter(p=>p.cat==c).map(p=>Number(p.code)||0))+1)}
+function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
+ $('dlg').innerHTML=`<b>${p?'ویرایش':'کالای جدید'}</b>
+ <input id="name" placeholder="نام کالا" value="${esc(p?.name)}">
+ <select id="cc">${CATS.map((c,i)=>`<option value="${i}">${i+1}. ${c}</option>`).join('')}</select>
+ <input id="code" inputmode="numeric" placeholder="کد (خالی = خودکار)" value="${esc(p?.code)}">
+ <label>واحد<select id="u"><option value="pc">عدد</option><option value="g">گرم (فله)</option></select></label>
+ <label>اندازه هر بسته پلمب (سیلندر = ۳۰۰۰). اگر بسته‌ای نیست، خالی<input id="pk" inputmode="numeric" value="${p?.pack||''}"></label>
+ ${p?'':'<input id="s0" inputmode="numeric" placeholder="تعداد بسته پلمب فعلی"><input id="o0" inputmode="decimal" placeholder="موجودی باز فعلی (عدد یا گرم)">'}
+ <label>عکس کالا<input id="img" type="file" accept="image/*"></label>
+ <button onclick="saveP('${id||''}')">ذخیره</button>${p?`<button class="del" onclick="delP('${id}')">حذف کالا</button>`:''}<button class="alt" onclick="close_()">انصراف</button>`;
+ $('cc').value=p?p.cat:(cat||0);$('u').value=p?p.unit:'pc';$('dlg').showModal()}
+const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=u});
+async function saveP(id){const name=$('name').value.trim(),c=$('cc').value;if(!name)return alert('نام کالا را بنویسید.');
+ const code=en($('code').value)||nextCode(c);if(S.products.some(p=>p.code===code&&p.id!==id))return alert('این کد تکراری است.');
+ let img;const f=$('img').files[0];if(f)try{img=await shrink(f)}catch{return alert('عکس خوانده نشد.')}
+ let p=find(id);if(!p){p={id:Date.now().toString(36),sealed:Math.floor(num('s0')),open:num('o0')};S.products.push(p)}
+ Object.assign(p,{name,cat:c,code,unit:$('u').value,pack:num('pk')});if(!p.pack&&p.sealed){p.open+=p.sealed;p.sealed=0}
+ if(img)p.img=img;save();close_()}
+function delP(id){if(!confirm('حذف شود؟'))return;S.products=S.products.filter(p=>p.id!==id);save();close_()}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='coffee-market-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
+async function imp(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.products)||!Array.isArray(d.log))throw 0;if(!confirm('اطلاعات فعلی جایگزین شود؟'))return;S=d;save();show('list')}catch{alert('فایل پشتیبان معتبر نیست.')}}
+const r=indexedDB.open('coffee-market',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');
+r.onsuccess=()=>{db=r.result;const g=db.transaction('s').objectStore('s').get('state');g.onsuccess=()=>{if(g.result)S=g.result;show('list')}};
+r.onerror=()=>$('main').textContent='حافظه مرورگر در دسترس نیست. برنامه را با کروم باز کنید.';
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
+navigator.storage?.persist?.();
+</script></body></html>
