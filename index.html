@@ -31,10 +31,11 @@ const find=id=>S.products.find(p=>p.id===id);
 const stockText=p=>(p.pack?`پلمب: ${fa(p.sealed)} بسته | باز: ${fa(p.open)} ${unit(p)}`:`موجودی: ${fa(p.open)} ${unit(p)}`);
 function show(v){view=v;const m=$('main');
  if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><select id="c"><option value="">همه دسته‌ها</option>${CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><div id="items"></div>`;
+  if(S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())m.insertAdjacentHTML('afterbegin','<button class="del" onclick="send()">امروز پشتیبان نگرفته‌اید — ارسال پشتیبان</button>');
   $('c').value=cat;$('q').oninput=e=>{q=e.target.value;items()};$('c').onchange=e=>{cat=e.target.value;items()};items()}
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
- if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><button onclick="exp()">دانلود پشتیبان</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".json" onchange="imp(this.files[0])"></label>`}
+ if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><p>آخرین پشتیبان: ${S.backupAt?new Date(S.backupAt).toLocaleString('fa-IR'):'ندارید'}</p><button onclick="send()">ارسال پشتیبان (تلگرام و…)</button><button class="alt" onclick="exp()">دانلود روی گوشی</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".txt,.json" onchange="imp(this.files[0])"></label>`}
 function items(){const t=en(q);$('items').innerHTML=S.products.filter(p=>(cat===''||p.cat==cat)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <small>کد ${esc(p.code)}</small><br><small>${stockText(p)}</small></div></div>`).join('')||'<p>کالایی نیست.</p>'}
 function close_(){$('dlg').close();show(view)}
 function open_(id){const p=find(id),others=S.products.filter(x=>x.id!==id&&!x.pack&&x.unit===p.unit);
@@ -80,7 +81,13 @@ async function saveP(id){const name=$('name').value.trim(),c=$('cc').value;if(!n
  Object.assign(p,{name,cat:c,code,unit:$('u').value,pack:num('pk')});if(!p.pack&&p.sealed){p.open+=p.sealed;p.sealed=0}
  if(img)p.img=img;save();close_()}
 function delP(id){if(!confirm('حذف شود؟'))return;S.products=S.products.filter(p=>p.id!==id);save();close_()}
-function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='coffee-market-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()}
+const bName=()=>'coffee-market-backup-'+new Date().toLocaleDateString('en-CA')+'.txt';
+const bFile=()=>new File([JSON.stringify({...S,backupAt:Date.now()})],bName(),{type:'text/plain'});
+function done(){S.backupAt=Date.now();save();show(view)}
+async function send(){const f=bFile();
+ if(!navigator.canShare?.({files:[f]}))return exp();
+ try{await navigator.share({files:[f]});done()}catch(e){if(e.name!=='AbortError')exp()}}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(bFile());a.download=bName();a.click();done()}
 async function imp(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.products)||!Array.isArray(d.log))throw 0;if(!confirm('اطلاعات فعلی جایگزین شود؟'))return;S=d;save();show('list')}catch{alert('فایل پشتیبان معتبر نیست.')}}
 const r=indexedDB.open('coffee-market',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');
 r.onsuccess=()=>{db=r.result;const g=db.transaction('s').objectStore('s').get('state');g.onsuccess=()=>{if(g.result)S=g.result;show('list')}};
