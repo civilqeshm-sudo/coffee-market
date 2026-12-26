@@ -13,10 +13,11 @@ button{background:#7a4a2e;color:#fff;border:0}button.alt{background:#e7dccf;colo
 .card img{width:52px;height:52px;object-fit:cover;border-radius:6px}.card div{flex:1}small{color:#76665a}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:#fff;border-top:1px solid #ddd}
 nav button{font-size:12px;padding:8px 2px}textarea{font:inherit;width:100%;padding:10px;border:1px solid #cdbcab;border-radius:8px}.err{color:#a33}
+.row button{width:auto;flex:none;margin:0;min-width:44px}#cart{position:sticky;top:0;background:#f6f1ea;max-height:45vh;overflow:auto}
 dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
 </style></head><body>
 <header>قهوه مارکت سیرجان</header><main id="main"></main>
-<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('daily')">فروش روزانه</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
+<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('quick')">فروش سریع</button><button onclick="show('daily')">فروش روزانه</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
 <dialog id="dlg"></dialog>
 <script>
 const CATS=['دان قهوه','قهوه فله','کپسول قهوه','قهوه سیلندری','سیروپ‌ها','پودریجات داخلی','دستگاه‌های قهوه‌ساز','دمنوش‌ها','چای','اکسسوری','تراول ماگ','شیکر ورزشی','قمقمه','قوری، لیوان و ماگ','شکلات‌ها','پودریجات خارجی'];
@@ -35,6 +36,7 @@ function show(v){view=v;const m=$('main');
   if(S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())m.insertAdjacentHTML('afterbegin','<button class="del" onclick="send()">امروز پشتیبان نگرفته‌اید — ارسال پشتیبان</button>');
   $('c').value=cat;$('q').oninput=e=>{q=e.target.value;items()};$('c').onchange=e=>{cat=e.target.value;items()};items()}
  if(v==='daily'){m.innerHTML=`<p>هر خط: کد و مقدار، مثل <b>1001 2</b><br><small>کالای عددیِ بسته‌دار: تعداد بسته پلمب (برای فروش از بخش باز بنویسید «باز»).<br>کالای گرمیِ بسته‌دار: گرم (برای بسته پلمب بنویسید «بسته»).</small></p><textarea id="bulk" rows="10" oninput="$('prev').innerHTML=''"></textarea><button onclick="preview()">پیش‌نمایش</button><div id="prev"></div>`}
+ if(v==='quick'){m.innerHTML='<div id="cart"></div><input id="qs" placeholder="جستجو با نام یا کد" oninput="qItems()"><div id="qlist"></div>';cartView();qItems()}
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
  if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><p>آخرین پشتیبان: ${S.backupAt?new Date(S.backupAt).toLocaleString('fa-IR'):'ندارید'}</p><button onclick="send()">ارسال پشتیبان (تلگرام و…)</button><button class="alt" onclick="exp()">دانلود روی گوشی</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".txt,.json" onchange="imp(this.files[0])"></label>`}
@@ -73,9 +75,22 @@ function parse(text){const left={},rows=[];
  return rows}
 function preview(){const rows=parse($('bulk').value),bad=rows.some(r=>r.err);
  $('prev').innerHTML=rows.map(r=>`<div class="card"><div>${r.err?`<span class="err">خط ${fa(r.i)} «${esc(r.line)}»: ${esc(r.err)}</span>`:`<b>${esc(r.p.name)}</b><br><small>فروش ${fa(r.n)} ${r.field==='sealed'?'بسته':unit(r.p)} — باقی‌مانده ${fa(r.after)}</small>`}</div></div>`).join('')+(!rows.length?'<p>چیزی ننوشته‌اید.</p>':bad?'<p class="err">اول خط‌های خطادار را اصلاح کنید.</p>':`<button onclick="commit()">تأیید و کسر از موجودی (${fa(rows.length)} قلم)</button>`)}
-function commit(){const rows=parse($('bulk').value);if(!rows.length||rows.some(r=>r.err))return preview();
- const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,changes:[[r.p.id,r.field,-r.n]]})});
- save();alert('ثبت شد.');show('list')}
+const mainField=p=>p.pack&&p.unit==='pc'?'sealed':'open';
+const amount=(p,field,n)=>`${fa(n)} ${field==='sealed'?'بسته':unit(p)}`;
+function qItems(){const t=en($('qs').value),sold={};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(c=>sold[c[0]]=(sold[c[0]]||0)+1)});
+ $('qlist').innerHTML=S.products.filter(p=>!t||en(p.name).includes(t)||p.code.includes(t)).sort((a,b)=>(sold[b.id]||0)-(sold[a.id]||0)).map(p=>`<div class="card row" onclick="add('${p.id}','${mainField(p)}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b><br><small>${stockText(p)}</small></div>${p.pack?`<button class="alt" onclick="event.stopPropagation();add('${p.id}','${mainField(p)==='open'?'sealed':'open'}')">${mainField(p)==='open'?'بسته کامل':'از باز'}</button>`:''}</div>`).join('')||'<p>کالایی نیست.</p>'}
+function add(id,field){const p=find(id),c=S.cart||(S.cart={}),k=id+'|'+field;let n=1;
+ if(field==='open'&&p.unit==='g'){const v=prompt(`چند گرم ${p.name}؟`,'250');if(v===null)return;n=Number(en(v));if(!(n>0&&isFinite(n)))return alert('مقدار درست نیست.')}
+ if((c[k]||0)+n>p[field])return alert('موجودی کافی نیست.');
+ c[k]=(c[k]||0)+n;save();cartView()}
+function less(k){const [id,field]=k.split('|');if(field==='open'&&find(id).unit==='g')delete S.cart[k];else if(--S.cart[k]<=0)delete S.cart[k];save();cartView()}
+const cartRows=()=>Object.entries(S.cart||{}).map(([k,n])=>{const [id,field]=k.split('|');return{k,p:find(id),field,n}}).filter(r=>r.p&&(r.field==='open'||r.p.pack));
+function cartView(){const rows=cartRows();$('cart').innerHTML=rows.map(r=>`<div class="card row"><div><b>${esc(r.p.name)}</b><br><small>${amount(r.p,r.field,r.n)}</small></div><button class="del" onclick="less('${r.k}')">−</button></div>`).join('')+(rows.length?`<button onclick="sell()">ثبت فروش (${fa(rows.length)} قلم)</button>`:'<p><small>روی هر کالا بزنید تا به فروش اضافه شود.</small></p>')}
+function sell(){const rows=cartRows(),bad=rows.find(r=>r.n>r.p[r.field]);if(bad)return alert(bad.p.name+': موجودی کافی نیست.');
+ S.cart={};apply(rows);alert('ثبت شد.');show('quick')}
+function apply(rows){const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,changes:[[r.p.id,r.field,-r.n]]})});
+ save()}
+function commit(){const rows=parse($('bulk').value);if(!rows.length||rows.some(r=>r.err))return preview();apply(rows);alert('ثبت شد.');show('list')}
 function undo(){const l=S.log[S.log.length-1],group=l.batch?S.log.filter(x=>x.batch===l.batch):[l];
  if(!confirm(l.batch?`کل فروش روزانه (${fa(group.length)} قلم) برگردد؟`:'آخرین عملیات برگردد؟'))return;
  group.forEach(x=>x.changes.forEach(([id,f,d])=>{const p=find(id);if(p)p[f]-=d}));
