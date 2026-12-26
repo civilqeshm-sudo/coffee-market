@@ -12,10 +12,11 @@ button{background:#7a4a2e;color:#fff;border:0}button.alt{background:#e7dccf;colo
 .card{background:#fff;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px;align-items:center}
 .card img{width:52px;height:52px;object-fit:cover;border-radius:6px}.card div{flex:1}small{color:#76665a}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:#fff;border-top:1px solid #ddd}
+nav button{font-size:12px;padding:8px 2px}textarea{font:inherit;width:100%;padding:10px;border:1px solid #cdbcab;border-radius:8px}.err{color:#a33}
 dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
 </style></head><body>
 <header>قهوه مارکت سیرجان</header><main id="main"></main>
-<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
+<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('daily')">فروش روزانه</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
 <dialog id="dlg"></dialog>
 <script>
 const CATS=['دان قهوه','قهوه فله','کپسول قهوه','قهوه سیلندری','سیروپ‌ها','پودریجات داخلی','دستگاه‌های قهوه‌ساز','دمنوش‌ها','چای','اکسسوری','تراول ماگ','شیکر ورزشی','قمقمه','قوری، لیوان و ماگ','شکلات‌ها','پودریجات خارجی'];
@@ -33,6 +34,7 @@ function show(v){view=v;const m=$('main');
  if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><select id="c"><option value="">همه دسته‌ها</option>${CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><div id="items"></div>`;
   if(S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())m.insertAdjacentHTML('afterbegin','<button class="del" onclick="send()">امروز پشتیبان نگرفته‌اید — ارسال پشتیبان</button>');
   $('c').value=cat;$('q').oninput=e=>{q=e.target.value;items()};$('c').onchange=e=>{cat=e.target.value;items()};items()}
+ if(v==='daily'){m.innerHTML=`<p>هر خط: کد و مقدار، مثل <b>1001 2</b><br><small>کالای عددیِ بسته‌دار: تعداد بسته پلمب (برای فروش از بخش باز بنویسید «باز»).<br>کالای گرمیِ بسته‌دار: گرم (برای بسته پلمب بنویسید «بسته»).</small></p><textarea id="bulk" rows="10" oninput="$('prev').innerHTML=''"></textarea><button onclick="preview()">پیش‌نمایش</button><div id="prev"></div>`}
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
  if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><p>آخرین پشتیبان: ${S.backupAt?new Date(S.backupAt).toLocaleString('fa-IR'):'ندارید'}</p><button onclick="send()">ارسال پشتیبان (تلگرام و…)</button><button class="alt" onclick="exp()">دانلود روی گوشی</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".txt,.json" onchange="imp(this.files[0])"></label>`}
@@ -57,10 +59,28 @@ function move(id,type,field){const p=find(id),n=num(field==='sealed'?'k':'n');
  p[field]+=d;record(p,type,n,[[id,field,d]])}
 function openPack(id){const p=find(id),to=find($('to').value);if(p.sealed<1)return alert('بسته پلمب ندارید.');
  p.sealed--;to.open+=p.pack;record(p,'باز کردن بسته',1,[[id,'sealed',-1],[to.id,'open',p.pack]])}
-function undo(){const l=S.log[S.log.length-1];
- if(l.changes.some(([id,f,d])=>find(id)&&find(id)[f]-d<0))return alert('امکان برگرداندن نیست.');
- if(!confirm('آخرین عملیات برگردد؟'))return;
- l.changes.forEach(([id,f,d])=>{const p=find(id);if(p)p[f]-=d});S.log.pop();save();show('log')}
+function parse(text){const left={},rows=[];
+ text.split('\n').forEach((line,i)=>{if(!line.trim())return;
+  const t=en(line).split(/[\s,،=:×*-]+/).filter(Boolean),[code,qty,word]=t,p=S.products.find(x=>x.code===code),n=Number(qty),r={i:i+1,line};rows.push(r);
+  if(t.length<2||t.length>3||(word&&!['بسته','باز'].includes(word)))return r.err='خط خوانده نشد';
+  if(!p)return r.err='این کد وجود ندارد';
+  const field=p.pack&&(word==='بسته'||(p.unit==='pc'&&word!=='باز'))?'sealed':'open';
+  if(word==='بسته'&&!p.pack)return r.err='این کالا بسته پلمب ندارد';
+  if(!(n>0&&isFinite(n))||((field==='sealed'||p.unit==='pc')&&!Number.isInteger(n)))return r.err='مقدار درست نیست';
+  const k=p.id+field;left[k]=(left[k]??p[field])-n;
+  if(left[k]<0)return r.err=`${p.name}: موجودی کافی نیست`;
+  Object.assign(r,{p,n,field,after:left[k]})});
+ return rows}
+function preview(){const rows=parse($('bulk').value),bad=rows.some(r=>r.err);
+ $('prev').innerHTML=rows.map(r=>`<div class="card"><div>${r.err?`<span class="err">خط ${fa(r.i)} «${esc(r.line)}»: ${esc(r.err)}</span>`:`<b>${esc(r.p.name)}</b><br><small>فروش ${fa(r.n)} ${r.field==='sealed'?'بسته':unit(r.p)} — باقی‌مانده ${fa(r.after)}</small>`}</div></div>`).join('')+(!rows.length?'<p>چیزی ننوشته‌اید.</p>':bad?'<p class="err">اول خط‌های خطادار را اصلاح کنید.</p>':`<button onclick="commit()">تأیید و کسر از موجودی (${fa(rows.length)} قلم)</button>`)}
+function commit(){const rows=parse($('bulk').value);if(!rows.length||rows.some(r=>r.err))return preview();
+ const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,changes:[[r.p.id,r.field,-r.n]]})});
+ save();alert('ثبت شد.');show('list')}
+function undo(){const l=S.log[S.log.length-1],group=l.batch?S.log.filter(x=>x.batch===l.batch):[l];
+ if(!confirm(l.batch?`کل فروش روزانه (${fa(group.length)} قلم) برگردد؟`:'آخرین عملیات برگردد؟'))return;
+ group.forEach(x=>x.changes.forEach(([id,f,d])=>{const p=find(id);if(p)p[f]-=d}));
+ if(S.products.some(p=>p.open<0||p.sealed<0)){group.forEach(x=>x.changes.forEach(([id,f,d])=>{const p=find(id);if(p)p[f]+=d}));return alert('امکان برگرداندن نیست.')}
+ S.log.splice(S.log.length-group.length);save();show('log')}
 function nextCode(c){const base=(Number(c)+1)*1000;return String(Math.max(base,...S.products.filter(p=>p.cat==c).map(p=>Number(p.code)||0))+1)}
 function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  $('dlg').innerHTML=`<b>${p?'ویرایش':'کالای جدید'}</b>
