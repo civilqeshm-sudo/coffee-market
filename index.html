@@ -23,6 +23,7 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid
 #brands{display:none;overflow-x:auto;gap:6px;padding:0 6px 8px}#brands button{flex:none;width:auto;margin:0;padding:6px 14px;border-radius:20px;font-size:12px;background:#fff;color:#2b1d14;border:1px solid #c89466}#brands button.on{background:#c89466}
 #subs{display:none;gap:6px;overflow-x:auto;padding:0 6px 8px}#subs button{flex:none;width:auto;margin:0;padding:6px 14px;border-radius:20px;font-size:12px;background:#e7dccf;color:#2b1d14}#subs button.on{background:#7a4a2e;color:#fff}
 .hold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hold img{pointer-events:none}
+.hd{display:block;color:#7a4a2e;font-size:17px}.ln{display:block}
 dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
 </style></head><body>
 <div id="wm">قهوه مارکت<br>سیرجان</div><div id="top"><div id="tabs"><button onclick="show('quick')">فروش سریع</button><button onclick="edit()">کالای جدید</button><button onclick="show('list')">کالاها</button></div><div id="cats"></div><div id="subs"></div><div id="brands"></div></div><main id="main"></main>
@@ -34,8 +35,10 @@ const SUBS={0:['استانس','تام کینز','بن مانو','آروانا','
 const CYL='قهوه سیلندری',CYL_BRANDS=['مولیناری','کورسینی'],BLENDS=['۱۰۰ عربیکا','۸۰ عربیکا','۷۰ عربیکا','۵۰ عربیکا','۴۰ عربیکا','۳۰ عربیکا','۲۰ عربیکا','۱۰ عربیکا','۱۰۰ ربوستا','نامشخص'],BLEND_CATS=['0','1','2','10'];
 SUBS[6]=['بسته بندی','کارتنی'];
 const CTN=['۲ کیلو','۳ کیلو','۴ کیلو','۵ کیلو','۶ کیلو'],isCtn=(c,x)=>c==='6'&&x==='کارتنی';
-const key3=(c,x)=>isCtn(c,x)?'ctn':c==='1'&&x===CYL?'brand':'blend';
-const level3=(c,x)=>c==='1'&&x===CYL?CYL_BRANDS:isCtn(c,x)?CTN:BLEND_CATS.includes(c)&&x?BLENDS:[];
+SUBS[8]=['مونین','سن ایچ','فوردکا'];
+const FLAVORS=['نارگیل','فندق','پشن فروت','سیب سبز','گراناداین','شکلات','نعناع موهیتو','وانیل','پامپکین','کارامل نمکی','رز بری (تمشک)','توت فرنگی','لیمو سبز','انار','تروپیکال','کوکی شکلات','پرتقال','کرن بری','بلک بری (شاتوت)','پاپ کرن','نعناع سبز','بادام تلخ','لاوندر','کیوی','بلوبری','ویولت','وایلدبری','آیریش','آگاوه','بلوکاراسائو','افرا','گواوا','الدرفلاور','رز'];
+const key3=(c,x)=>c==='8'?'flavor':isCtn(c,x)?'ctn':c==='1'&&x===CYL?'brand':'blend';
+const level3=(c,x)=>c==='1'&&x===CYL?CYL_BRANDS:c==='8'&&x?FLAVORS:isCtn(c,x)?CTN:BLEND_CATS.includes(c)&&x?BLENDS:[];
 SUBS[2]=SUBS[0];
 SUBS[14]=['قهوه ساز برقی','قهوه ساز شارژی','قهوه ساز دستی','آسیاب برقی','آسیاب شارژی','آسیاب دستی'];
 SUBS[3]=['کاپوچینو','کاپوچینو زنجبیل','کاپوچینو وانیلی','کاپوچینو شکلاتی','چای کرک','کرک زعفرانی','کرک چای و هل','ماسالا','هات چاکلت','کافی میکس','پینک چاکلت','کافی میت','کافی میکس اروانا','پودریجات ساشه‌ای'];
@@ -44,7 +47,7 @@ SUBS[10]=['بن مانو','بن مانو طعم دار','تام کینز','کو�
 let sub='',brand='';
 const inCat=p=>cat===''||(p.cat==cat&&(!sub||p.sub===sub)&&(!brand||p[key3(cat,sub)]===brand));
 const migrate=d=>{if(d.catv!==2){const map=[0,2,10,7,8,3,14,13,13,5,9,12,12,11,6,4];d.products.forEach(p=>p.cat=String(map[p.cat]??p.cat));if(d.use){const u={};for(const [k,v] of Object.entries(d.use))u[map[k]]=(u[map[k]]||0)+v;d.use=u}d.catv=2}
- d.products.forEach(p=>{if(p.cat==='7'){p.cat='1';p.sub='قهوه سیلندری'}});return d};
+ d.products.forEach(p=>{if(p.cat==='8'&&!p.sub&&p.sbrand)p.sub=p.sbrand;if(p.cat==='7'){p.cat='1';p.sub='قهوه سیلندری'}});return d};
 let S={products:[],log:[],catv:2},db,view='list',q='',cat='';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -60,6 +63,9 @@ const unit=p=>p.unit==='g'?'گرم':'عدد';
 const save=()=>{const r=db.transaction('s','readwrite');r.objectStore('s').put(S,'state');r.onerror=r.onabort=()=>alert('ذخیره نشد! حافظه گوشی را بررسی کنید.')};
 const find=id=>S.products.find(p=>p.id===id);
 const isBag=p=>['cyl','kis'].includes(kindOf(p));
+const titleBlock=(p,code)=>{const head=[p.sub,p.brand].filter(Boolean).join(' — '),info=[p.blend,p.flavor,p.ctn].filter(Boolean).join(' — ');
+ return (head?`<b class="hd">${esc(head)}</b>`:'')+`<b>${esc(p.name)}</b>`+(info?`<small class="ln">${esc(info)}</small>`:'')+(code?`<small class="ln">کد ${esc(p.code)}</small>`:'')};
+const priceBlock=p=>priceText(p)?`<small class="ln">${priceText(p)}</small>`:'';
 const stockText=p=>{const k=kindOf(p);
  if(isBag(p))return `فروشگاه: ${fa(p.sealed)} | انبار: ${fa(p.depot||0)} | جمع: ${fa(p.sealed+(p.depot||0))} ${k==='cyl'?'سیلندر':'کیسه'}`+(k==='cyl'||p.open?` | باز: ${fa(p.open)} گرم`:'');
  if((p.sub===SACHET||p.cat==='4'||p.cat==='10')&&k==='single')return `موجودی: ${fa(p.open)} بسته${p.cat==='10'?' ۱۰ عددی':''}`;
@@ -68,7 +74,7 @@ const stockText=p=>{const k=kindOf(p);
 function pricesView(){const rows=byUse(S.products).filter(inCat);
  const cell=p=>{const k=kindOf(p),f=k==='pack'||k==='cyl'||k==='kis'?'packPrice':'price',v=f==='packPrice'?priceOf(p,'sealed'):p.price;
   return `<input inputmode="numeric" placeholder="قیمت" value="${v?v.toLocaleString('en-US'):''}" onchange="setPrice('${p.id}','${f}',this)"><div class="ub">${k==='pack'?`بسته پک ${fa(p.pack)} گرم`:k==='cyl'?'سیلندری':k==='kis'?`کیسه ${fa(p.pack/1000)} کیلو`:k==='g'?'گرمی (هر کیلو)':p.cat==='10'?'بسته ۱۰ عددی':p.sub===SACHET||p.cat==='4'?'بسته':'عدد'}</div>`};
- $('main').innerHTML=rows.length?`<table><tr><th>کالا</th><th>قیمت فروش (تومان)</th></tr>${rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${cell(p)}</td></tr>`).join('')}</table>`:'<p>کالایی نیست.</p>'}
+ $('main').innerHTML=rows.length?`<table><tr><th>کالا</th><th>قیمت فروش (تومان)</th></tr>${rows.map(p=>`<tr><td>${titleBlock(p,false)}</td><td>${cell(p)}</td></tr>`).join('')}</table>`:'<p>کالایی نیست.</p>'}
 function setPrice(id,f,el){const p=find(id);p[f]=money(el.value);if(f==='packPrice'&&kindOf(p)==='pack')p.price=0;el.value=p[f]?p[f].toLocaleString('en-US'):'';save()}
 function byUse(list){const n={...S.hits};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(c=>n[c[0]]=(n[c[0]]||0)+1)});
  return list.slice().sort((a,b)=>(n[b.id]||0)-(n[a.id]||0))}
@@ -81,7 +87,7 @@ function sortMenus(){document.querySelectorAll('#tabs,nav').forEach(box=>{const 
 document.addEventListener('click',e=>{const b=e.target.closest('#tabs button,nav button');if(!b||!db)return;const k=b.getAttribute('onclick');S.tap=S.tap||{};S.tap[k]=(S.tap[k]||0)+1;save()});
 function subOrder(c){const n={};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(x=>{const p=find(x[0]);if(p&&p.cat==c&&p.sub)n[p.sub]=(n[p.sub]||0)+1})});
  const score=x=>(S.subUse?.[c+':'+x]||0)+(n[x]||0);return (SUBS[c]||[]).slice().sort((a,b)=>score(b)-score(a))}
-function brandOrder(list){const n={};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(x=>{const p=find(x[0]);if(p)[p.brand,p.blend,p.ctn].forEach(v=>{if(v)n[v]=(n[v]||0)+1})})});
+function brandOrder(list){const n={};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(x=>{const p=find(x[0]);if(p)[p.brand,p.blend,p.ctn,p.flavor].forEach(v=>{if(v)n[v]=(n[v]||0)+1})})});
  const score=x=>(S.brandUse?.[x]||0)+(n[x]||0);return list.slice().sort((a,b)=>score(b)-score(a))}
 function pickBrand(x){brand=brand===x?'':x;if(brand){S.brandUse=S.brandUse||{};S.brandUse[x]=(S.brandUse[x]||0)+1;save()}
  show(view==='quick'||view==='prices'?view:'list')}
@@ -93,10 +99,11 @@ function ctUI(v){$('fct').style.display=isCtn($('cc').value,$('sc').value)?'':'n
  $('ct').innerHTML='<option value="">وزن کارتن</option>'+brandOrder(CTN).map(x=>`<option>${x}</option>`).join('');$('ct').value=CTN.includes(v)?v:''}
 function wtUI(v){const list=$('cc').value==='6'?[800,1000]:[250,500,1000,1250];if(v&&!list.includes(v))list.push(v);
  $('wt').innerHTML='<option value="">انتخاب کنید</option>'+list.map(w=>`<option value="${w}">${fa(w)} گرم</option>`).join('');$('wt').value=list.includes(v)?v:''}
-function syUI(){const c=$('cc').value;$('fsy').style.display=c==='8'||c==='10'?'':'none';$('sb').style.display=c==='8'?'':'none';
- $('fsy').style.gridTemplateColumns=c==='10'?'1fr':'';if(c==='10'){$('fl').placeholder='طعم (اختیاری)';$('sc').options[0].text='انتخاب برند (الزامی)'}}
+function syUI(){const c=$('cc').value;$('fsy').style.display=c==='10'?'':'none';$('ffv').style.display=c==='8'?'':'none';
+ if(c==='8'||c==='10')$('sc').options[0].text='انتخاب برند (الزامی)';
+ const v=$('fv').value||$('dlg').dataset.flavor;$('fv').innerHTML='<option value="">طعم (اختیاری)</option>'+brandOrder(FLAVORS).map(x=>`<option>${x}</option>`).join('');$('fv').value=FLAVORS.includes(v)?v:''}
 let qBrands=[];
-const groupOf=p=>p.cat==='8'?p.sbrand:p.cat==='10'?p.sub:'';
+const groupOf=p=>p.cat==='8'?p.sub:p.cat==='10'?p.sub:'';
 const free=p=>p[mainField(p)]-(S.cart?.[p.id+'|'+mainField(p)]||0);
 function brandCards(t){const list=byUse(S.products).filter(p=>groupOf(p)&&p.unit==='pc'&&inCat(p)),key=p=>p.cat+'|'+groupOf(p);
  qBrands=[...new Set(list.map(key))].filter(k=>!t||en(k.split('|')[1]).includes(t));
@@ -112,7 +119,7 @@ function bagUI(){const u=$('u'),o=u.querySelector('[value=kis]');
 function subUI(v){const c=$('cc').value,list=subOrder(c);$('fsub').style.display=list.length?'':'none';
  $('sc').innerHTML='<option value="">انتخاب دسته فرعی</option>'+list.map(x=>`<option>${x}</option>`).join('');$('sc').value=list.includes(v)?v:''}
 function catsView(){let list=level3(cat,sub);
- if(key3(cat,sub)==='blend')list=list.filter(x=>S.products.some(p=>p.cat==cat&&p.sub===sub&&p.blend===x));
+ const k3=key3(cat,sub);if(k3==='blend'||k3==='flavor')list=list.filter(x=>S.products.some(p=>p.cat==cat&&p.sub===sub&&p[k3]===x));
  if(brand&&!list.includes(brand))brand='';const bc=list.length>0;$('brands').style.display=bc?'flex':'none';
  $('brands').innerHTML=bc?brandOrder(list).map(x=>`<button class="${brand===x?'on':''}" onclick="pickBrand('${x}')">${x}</button>`).join(''):'';$('subs').innerHTML=subOrder(cat).map(x=>`<button class="${sub===x?'on':''}" onclick="pickSub('${x}')">${x}</button>`).join('');$('subs').style.display=SUBS[cat]?'flex':'none';$('cats').innerHTML=catOrder().map(i=>`<button class="${cat===String(i)?'on':''}" onclick="pick('${i}')">${CATS[i]}</button>`).join('');
  document.documentElement.style.setProperty('--th',$('top').offsetHeight+'px')}
@@ -128,7 +135,7 @@ function show(v){view=v;const m=$('main');catsView();
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
  if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><p>آخرین پشتیبان: ${S.backupAt?new Date(S.backupAt).toLocaleString('fa-IR'):'ندارید'}</p><button onclick="send()">ارسال پشتیبان (تلگرام و…)</button><button class="alt" onclick="exp()">دانلود روی گوشی</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".txt,.json" onchange="imp(this.files[0])"></label>`}
-function items(){const t=en(q);$('items').innerHTML=byUse(S.products).filter(p=>inCat(p)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card hold" data-id="${p.id}" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <small>کد ${esc(p.code)}${p.sub?` — ${esc(p.sub)}`:''}${p.brand?` — ${esc(p.brand)}`:''}${p.blend?` — ${esc(p.blend)}`:''}${p.ctn?` — ${esc(p.ctn)}`:''}${p.sbrand?` — ${esc(p.sbrand)}`:''}${p.flavor?` — ${esc(p.flavor)}`:''}</small><br><small>${stockText(p)}</small>${priceLine(p)}</div></div>`).join('')||'<p>کالایی نیست.</p>'}
+function items(){const t=en(q);$('items').innerHTML=byUse(S.products).filter(p=>inCat(p)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card hold" data-id="${p.id}" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div>${titleBlock(p,true)}<small class="ln">${stockText(p)}</small>${priceBlock(p)}</div></div>`).join('')||'<p>کالایی نیست.</p>'}
 function holdMenu(id){const p=find(id);if(!p)return;
  $('dlg').innerHTML=`<b>${esc(p.name)}</b><button onclick="edit('${id}')">ویرایش</button><button class="del" onclick="delP('${id}')">حذف</button><button class="alt" onclick="close_()">انصراف</button>`;
  $('dlg').showModal()}
@@ -203,7 +210,7 @@ function preview(){const rows=parse($('bulk').value),bad=rows.some(r=>r.err);
 const mainField=p=>p.pack&&(p.unit==='pc'||kindOf(p)==='kis'&&!p.open)?'sealed':'open';
 const amount=(p,field,n)=>`${fa(n)} ${field==='sealed'?'بسته':unit(p)}`;
 function qItems(){const t=en($('qs').value);
- $('qlist').innerHTML=brandCards(t)+byUse(S.products).filter(p=>inCat(p)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card row" onclick="add('${p.id}','${mainField(p)}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b><br><small>${stockText(p)}</small>${priceLine(p)}</div>${p.pack&&(!['pack','kis'].includes(kindOf(p))||p.open)?`<button class="alt" onclick="event.stopPropagation();add('${p.id}','${mainField(p)==='open'?'sealed':'open'}')">${mainField(p)==='open'?'بسته کامل':'از باز'}</button>`:''}</div>`).join('')||'<p>کالایی نیست.</p>'}
+ $('qlist').innerHTML=brandCards(t)+byUse(S.products).filter(p=>inCat(p)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card row" onclick="add('${p.id}','${mainField(p)}')">${p.img?`<img src="${p.img}">`:''}<div>${titleBlock(p,true)}<small class="ln">${stockText(p)}</small>${priceBlock(p)}</div>${p.pack&&(!['pack','kis'].includes(kindOf(p))||p.open)?`<button class="alt" onclick="event.stopPropagation();add('${p.id}','${mainField(p)==='open'?'sealed':'open'}')">${mainField(p)==='open'?'بسته کامل':'از باز'}</button>`:''}</div>`).join('')||'<p>کالایی نیست.</p>'}
 function add(id,field){hit(id);const p=find(id);
  if(!(field==='open'&&p.unit==='g'))return put(id,field,1);
  $('dlg').innerHTML=`<b>${esc(p.name)}</b>${priceLine(p)}
@@ -251,7 +258,8 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  <label id="fbr"><select id="br"></select></label>
  <label id="fbl"><select id="bl"></select></label>
  <label id="fct"><select id="ct"></select></label>
- <div id="fsy" class="two"><input id="sb" list="sbl" placeholder="نام برند (الزامی)" value="${esc(p?.sbrand)}"><input id="fl" placeholder="طعم (اختیاری)" value="${esc(p?.flavor)}"><datalist id="sbl">${[...new Set(S.products.map(x=>x.sbrand).filter(Boolean))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+ <label id="ffv"><select id="fv"></select></label>
+ <label id="fsy"><input id="fl" placeholder="طعم (اختیاری)" value="${esc(p?.flavor)}"></label>
  <input id="name" placeholder="نام کالا" value="${esc(p?.name)}">
  <div class="two"><label>کد<input id="code" inputmode="numeric" placeholder="خالی = خودکار" value="${esc(p?.code)}"></label>
  <label>واحد<select id="u" onchange="kindUI()"><option value="pack">بسته پک</option><option value="single">عدد</option><option value="g">گرمی</option><option value="cyl">سیلندری</option></select></label>
@@ -265,11 +273,11 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  <div class="two"><label class="pick">گرفتن عکس<input id="cam" type="file" accept="image/*" capture="environment" onchange="picked(this)"></label>
  <label class="pick">از گالری<input id="img" type="file" accept="image/*" onchange="picked(this)"></label></div>
  <button onclick="saveP('${id||''}')">ذخیره</button>${p?`<button class="del" onclick="delP('${id}')">حذف کالا</button>`:''}<button class="alt" onclick="close_()">انصراف</button>`;
- $('dlg').dataset.kind=p?kindOf(p):'';$('cc').value=p?p.cat:(cat||0);subUI(p?p.sub:sub);brUI(p?p.brand:sub===CYL?brand:'');blUI(p?p.blend:sub===CYL?'':brand);ctUI(p?p.ctn:brand);syUI();bagUI();$('u').value=p?kindOf(p):'pack';wtUI(isPack?p.pack:0);kindUI();wpUI();$('dlg').showModal()}
+ $('dlg').dataset.kind=p?kindOf(p):'';$('dlg').dataset.flavor=p?.flavor||(!p&&cat==='8'?brand:'');$('cc').value=p?p.cat:(cat||0);subUI(p?p.sub:sub);brUI(p?p.brand:sub===CYL?brand:'');blUI(p?p.blend:sub===CYL?'':brand);ctUI(p?p.ctn:brand);syUI();bagUI();$('u').value=p?kindOf(p):'pack';wtUI(isPack?p.pack:0);kindUI();wpUI();$('dlg').showModal()}
 const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=u});
-async function saveP(id){const c=$('cc').value,sb=c==='8'?$('sb').value.trim():'',fl=c==='8'||c==='10'?$('fl').value.trim():'';
+async function saveP(id){const c=$('cc').value,sb=c==='8'?$('sc').value:'',fl=c==='8'?$('fv').value:c==='10'?$('fl').value.trim():'';
  const name=$('name').value.trim()||(c==='8'&&(sb||fl)?['سیروپ',sb,fl].filter(Boolean).join(' '):c==='10'&&$('sc').value?['کپسول',$('sc').value,fl||$('bl').value].filter(Boolean).join(' '):'');if(c==='10'&&!$('sc').value)return alert('برند کپسول را انتخاب کنید.');
- if(c==='8'&&!sb)return alert('نام برند سیروپ را بنویسید.');
+ if(c==='8'&&!sb)return alert('برند سیروپ را انتخاب کنید.');
  if(!name)return alert('نام کالا را بنویسید.');
  const code=en($('code').value)||nextCode(c);if(S.products.some(p=>p.code===code&&p.id!==id))return alert('این کد تکراری است.');
  const k=$('u').value,old=find(id);
@@ -279,7 +287,7 @@ async function saveP(id){const c=$('cc').value,sb=c==='8'?$('sb').value.trim():'
  const pack=k==='pack'?Number($('wt').value):k==='cyl'?(old&&kindOf(old)==='cyl'&&old.pack||3000):k==='kis'?Math.round(num('kg')*1000):0;
  const bag=k==='cyl'||k==='kis';let p=old;if(p&&!bag&&p.depot){p.sealed+=p.depot;p.depot=0}if(!p){p={id:Date.now().toString(36),sealed:['pack','cyl','kis'].includes(k)?Math.floor(num('s0')):0,open:k==='pack'?0:num('o0'),depot:bag?Math.floor(num('d0')):0};S.products.push(p)}
  else if(!pack&&p.sealed){p.open+=k==='g'?p.sealed*p.pack:p.sealed;p.sealed=0}
- Object.assign(p,{sbrand:sb,flavor:fl,sub:SUBS[c]?$('sc').value:'',brand:c==='1'&&$('sc').value===CYL?$('br').value:'',blend:BLEND_CATS.includes(c)?$('bl').value:'',ctn:isCtn(c,SUBS[c]?$('sc').value:'')?$('ct').value:'',name,cat:c,code,kind:k,unit:['g','cyl','kis'].includes(k)?'g':'pc',pack,price:k==='pack'?0:money($('pr').value),packPrice:k==='pack'?money($('pkp').value):k==='cyl'||k==='kis'?money($('ppr').value):0});
+ Object.assign(p,{flavor:fl,sub:SUBS[c]?$('sc').value:'',brand:c==='1'&&$('sc').value===CYL?$('br').value:'',blend:BLEND_CATS.includes(c)?$('bl').value:'',ctn:isCtn(c,SUBS[c]?$('sc').value:'')?$('ct').value:'',name,cat:c,code,kind:k,unit:['g','cyl','kis'].includes(k)?'g':'pc',pack,price:k==='pack'?0:money($('pr').value),packPrice:k==='pack'?money($('pkp').value):k==='cyl'||k==='kis'?money($('ppr').value):0});
  if(img)p.img=img;save();close_()}
 function delP(id){if(!confirm('حذف شود؟'))return;S.products=S.products.filter(p=>p.id!==id);save();close_()}
 const bName=()=>'coffee-market-backup-'+new Date().toLocaleDateString('en-CA')+'.txt';
@@ -291,7 +299,7 @@ async function send(){const f=bFile();
 function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(bFile());a.download=bName();a.click();done()}
 async function imp(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.products)||!Array.isArray(d.log))throw 0;if(!confirm('اطلاعات فعلی جایگزین شود؟'))return;S=migrate(d);save();show('list')}catch{alert('فایل پشتیبان معتبر نیست.')}}
 const r=indexedDB.open('coffee-market',1);r.onupgradeneeded=()=>r.result.createObjectStore('s');
-r.onsuccess=()=>{db=r.result;const g=db.transaction('s').objectStore('s').get('state');g.onsuccess=()=>{if(g.result){const old=g.result.catv!==2||g.result.products.some(p=>p.cat==='7');S=migrate(g.result);if(old)save()}sortMenus();show('list')}};
+r.onsuccess=()=>{db=r.result;const g=db.transaction('s').objectStore('s').get('state');g.onsuccess=()=>{if(g.result){const old=g.result.catv!==2||g.result.products.some(p=>p.cat==='7'||p.cat==='8'&&!p.sub&&p.sbrand);S=migrate(g.result);if(old)save()}sortMenus();show('list')}};
 r.onerror=()=>$('main').textContent='حافظه مرورگر در دسترس نیست. برنامه را با کروم باز کنید.';
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js');
 navigator.storage?.persist?.();
