@@ -23,7 +23,7 @@ table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid
 #brands{display:none;overflow-x:auto;gap:6px;padding:0 6px 8px}#brands button{flex:none;width:auto;margin:0;padding:6px 14px;border-radius:20px;font-size:12px;background:#fff;color:#2b1d14;border:1px solid #c89466}#brands button.on{background:#c89466}
 #subs{display:none;gap:6px;overflow-x:auto;padding:0 6px 8px}#subs button{flex:none;width:auto;margin:0;padding:6px 14px;border-radius:20px;font-size:12px;background:#e7dccf;color:#2b1d14}#subs button.on{background:#7a4a2e;color:#fff}
 .hold{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.hold img{pointer-events:none}
-.hd{display:block;color:#7a4a2e;font-size:17px}.ln{display:block}
+.one{font-size:14px;line-height:1.9}.hd{color:#7a4a2e}.ln{display:block}
 dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
 </style></head><body>
 <div id="wm">قهوه مارکت<br>سیرجان</div><div id="top"><div id="tabs"><button onclick="show('quick')">فروش سریع</button><button onclick="edit()">کالای جدید</button><button onclick="show('list')">کالاها</button></div><div id="cats"></div><div id="subs"></div><div id="brands"></div></div><main id="main"></main>
@@ -64,7 +64,7 @@ const save=()=>{const r=db.transaction('s','readwrite');r.objectStore('s').put(S
 const find=id=>S.products.find(p=>p.id===id);
 const isBag=p=>['cyl','kis'].includes(kindOf(p));
 const titleBlock=(p,code)=>{const head=[p.sub,p.brand].filter(Boolean).join(' — '),info=[p.blend,p.flavor,p.ctn].filter(Boolean).join(' — ');
- return (head?`<b class="hd">${esc(head)}</b>`:'')+`<b>${esc(p.name)}</b>`+(info?`<small class="ln">${esc(info)}</small>`:'')+(code?`<small class="ln">کد ${esc(p.code)}</small>`:'')};
+ return `<div class="one">${[head?`<b class="hd">${esc(head)}</b>`:'',`<b>${esc(p.name)}</b>`,info?`<span>${esc(info)}</span>`:'',code?`<span>کد ${esc(p.code)}</span>`:''].filter(Boolean).join(' — ')}</div>`};
 const priceBlock=p=>priceText(p)?`<small class="ln">${priceText(p)}</small>`:'';
 const stockText=p=>{const k=kindOf(p);
  if(isBag(p))return `فروشگاه: ${fa(p.sealed)} | انبار: ${fa(p.depot||0)} | جمع: ${fa(p.sealed+(p.depot||0))} ${k==='cyl'?'سیلندر':'کیسه'}`+(k==='cyl'||p.open?` | باز: ${fa(p.open)} گرم`:'');
@@ -239,6 +239,9 @@ function undo(){const l=S.log[S.log.length-1],group=l.batch?S.log.filter(x=>x.ba
  S.log.splice(S.log.length-group.length);save();show('log')}
 function nextCode(c){const base=(Number(c)+1)*1000;let n=Math.max(base,...S.products.filter(p=>p.cat==c).map(p=>Number(p.code)||0))+1;while(S.products.some(p=>p.code===String(n)))n++;return String(n)}
 const kindOf=p=>p.kind||(p.unit==='g'?(p.pack===3000?'cyl':'g'):(p.pack?'pack':'single'));
+function syDefault(){const u=$('u'),syr=$('cc').value==='8';
+ if(syr){u.value='single';u.dataset.syr=1}else if(u.dataset.syr){delete u.dataset.syr;u.value='pack'}
+ $('name').placeholder=syr?'نام کالا (اختیاری)':'نام کالا';$('wt').options[0].text=syr?'وزن (اختیاری)':'انتخاب کنید'}
 function kindUI(){const k0=$('dlg').dataset.kind,sachet=($('cc').value==='4'||$('cc').value==='10'||$('cc').value==='3'&&$('sc').value===SACHET)&&(!k0||k0==='single'),ub=$('u').closest('label');
  if(sachet){$('u').value='single';ub.dataset.sachet=1}else if(ub.dataset.sachet){delete ub.dataset.sachet;$('u').value='pack'}
  ub.style.display=sachet?'none':'';
@@ -253,7 +256,7 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  const isPack=p&&kindOf(p)==='pack',weights=[250,500,1000,1250];if(isPack&&!weights.includes(p.pack))weights.push(p.pack);
  const val=n=>n?n.toLocaleString('en-US'):'';
  $('dlg').innerHTML=`<b>${p?'ویرایش':'کالای جدید'}</b>
- <select id="cc" onchange="subUI();brUI();blUI();ctUI();syUI();bagUI();wtUI(Number($('wt').value));if($('cc').value!=='6'&&$('wt').value==='800')wtUI();kindUI();wpUI()">${catOrder().map(i=>`<option value="${i}">${CATS[i]}</option>`).join('')}</select>
+ <select id="cc" onchange="subUI();brUI();blUI();ctUI();syUI();bagUI();wtUI(Number($('wt').value));if($('cc').value!=='6'&&$('wt').value==='800')wtUI();syDefault();kindUI();wpUI()">${catOrder().map(i=>`<option value="${i}">${CATS[i]}</option>`).join('')}</select>
  <label id="fsub"><select id="sc" onchange="brUI();ctUI();kindUI();wpUI()"></select></label>
  <label id="fbr"><select id="br"></select></label>
  <label id="fbl"><select id="bl"></select></label>
@@ -273,19 +276,19 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  <div class="two"><label class="pick">گرفتن عکس<input id="cam" type="file" accept="image/*" capture="environment" onchange="picked(this)"></label>
  <label class="pick">از گالری<input id="img" type="file" accept="image/*" onchange="picked(this)"></label></div>
  <button onclick="saveP('${id||''}')">ذخیره</button>${p?`<button class="del" onclick="delP('${id}')">حذف کالا</button>`:''}<button class="alt" onclick="close_()">انصراف</button>`;
- $('dlg').dataset.kind=p?kindOf(p):'';$('dlg').dataset.flavor=p?.flavor||(!p&&cat==='8'?brand:'');$('cc').value=p?p.cat:(cat||0);subUI(p?p.sub:sub);brUI(p?p.brand:sub===CYL?brand:'');blUI(p?p.blend:sub===CYL?'':brand);ctUI(p?p.ctn:brand);syUI();bagUI();$('u').value=p?kindOf(p):'pack';wtUI(isPack?p.pack:0);kindUI();wpUI();$('dlg').showModal()}
+ $('dlg').dataset.kind=p?kindOf(p):'';$('dlg').dataset.flavor=p?.flavor||(!p&&cat==='8'?brand:'');$('cc').value=p?p.cat:(cat||0);subUI(p?p.sub:sub);brUI(p?p.brand:sub===CYL?brand:'');blUI(p?p.blend:sub===CYL?'':brand);ctUI(p?p.ctn:brand);syUI();bagUI();$('u').value=p?kindOf(p):'pack';wtUI(isPack?p.pack:0);if(!p)syDefault();else if(p.cat==='8')$('name').placeholder='نام کالا (اختیاری)';kindUI();wpUI();$('dlg').showModal()}
 const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=u});
 async function saveP(id){const c=$('cc').value,sb=c==='8'?$('sc').value:'',fl=c==='8'?$('fv').value:c==='10'?$('fl').value.trim():'';
  const name=$('name').value.trim()||(c==='8'&&(sb||fl)?['سیروپ',sb,fl].filter(Boolean).join(' '):c==='10'&&$('sc').value?['کپسول',$('sc').value,fl||$('bl').value].filter(Boolean).join(' '):'');if(c==='10'&&!$('sc').value)return alert('برند کپسول را انتخاب کنید.');
  if(c==='8'&&!sb)return alert('برند سیروپ را انتخاب کنید.');
  if(!name)return alert('نام کالا را بنویسید.');
  const code=en($('code').value)||nextCode(c);if(S.products.some(p=>p.code===code&&p.id!==id))return alert('این کد تکراری است.');
- const k=$('u').value,old=find(id);
+ let k=$('u').value;const old=find(id),loose=c==='8'&&k==='pack'&&!$('wt').value;if(loose)k='single';
  if(k==='pack'&&!$('wt').value)return alert('وزن پک را انتخاب کنید.');
  if(k==='kis'&&!num('kg'))return alert('تعداد کیلوی کیسه را وارد کنید.');
  let img;const f=$('cam').files[0]||$('img').files[0];if(f)try{img=await shrink(f)}catch{return alert('عکس خوانده نشد.')}
  const pack=k==='pack'?Number($('wt').value):k==='cyl'?(old&&kindOf(old)==='cyl'&&old.pack||3000):k==='kis'?Math.round(num('kg')*1000):0;
- const bag=k==='cyl'||k==='kis';let p=old;if(p&&!bag&&p.depot){p.sealed+=p.depot;p.depot=0}if(!p){p={id:Date.now().toString(36),sealed:['pack','cyl','kis'].includes(k)?Math.floor(num('s0')):0,open:k==='pack'?0:num('o0'),depot:bag?Math.floor(num('d0')):0};S.products.push(p)}
+ const bag=k==='cyl'||k==='kis';let p=old;if(p&&!bag&&p.depot){p.sealed+=p.depot;p.depot=0}if(!p){p={id:Date.now().toString(36),sealed:['pack','cyl','kis'].includes(k)?Math.floor(num('s0')):0,open:k==='pack'?0:loose?num('s0'):num('o0'),depot:bag?Math.floor(num('d0')):0};S.products.push(p)}
  else if(!pack&&p.sealed){p.open+=k==='g'?p.sealed*p.pack:p.sealed;p.sealed=0}
  Object.assign(p,{flavor:fl,sub:SUBS[c]?$('sc').value:'',brand:c==='1'&&$('sc').value===CYL?$('br').value:'',blend:BLEND_CATS.includes(c)?$('bl').value:'',ctn:isCtn(c,SUBS[c]?$('sc').value:'')?$('ct').value:'',name,cat:c,code,kind:k,unit:['g','cyl','kis'].includes(k)?'g':'pc',pack,price:k==='pack'?0:money($('pr').value),packPrice:k==='pack'?money($('pkp').value):k==='cyl'||k==='kis'?money($('ppr').value):0});
  if(img)p.img=img;save();close_()}
