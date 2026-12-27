@@ -6,7 +6,7 @@
 <title>قهوه مارکت سیرجان</title>
 <style>
 *{box-sizing:border-box}body{margin:0;font-family:Tahoma,sans-serif;background:#f6f1ea;color:#2b1d14;padding-bottom:70px}
-header{background:#4b2e1e;color:#fff;padding:14px 16px;font-weight:bold}
+#wm{position:fixed;top:50%;left:0;right:0;transform:translateY(-50%);text-align:center;font-size:44px;font-weight:bold;color:#4b2e1e;opacity:.08;pointer-events:none;z-index:1}
 main{padding:12px}input,select,button{font:inherit;padding:10px;border:1px solid #cdbcab;border-radius:8px;width:100%;margin:4px 0;background:#fff;color:inherit}
 button{background:#7a4a2e;color:#fff;border:0}button.alt{background:#e7dccf;color:#2b1d14}button.del{background:#a33}
 .card{background:#fff;border-radius:10px;padding:10px;margin:8px 0;display:flex;gap:10px;align-items:center}
@@ -14,10 +14,12 @@ button{background:#7a4a2e;color:#fff;border:0}button.alt{background:#e7dccf;colo
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:#fff;border-top:1px solid #ddd}
 nav button{font-size:12px;padding:8px 2px}textarea{font:inherit;width:100%;padding:10px;border:1px solid #cdbcab;border-radius:8px}.err{color:#a33}
 .row button{width:auto;flex:none;margin:0;min-width:44px}#cart{position:sticky;top:0;background:#f6f1ea;max-height:45vh;overflow:auto}
+#top{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid #ddd}#tabs{display:flex;gap:4px;padding:6px}#cats{display:flex;gap:8px;overflow-x:auto;padding:4px 6px 8px}#cats button{flex:none;width:76px;height:76px;margin:0;padding:4px;border-radius:50%;font-size:11px;line-height:1.5;background:#3b2418;border:3px solid #c89466}#cats button.on{background:#c89466;color:#2b1d14;border-color:#3b2418;font-weight:bold}#cart{top:var(--th)!important;max-height:35vh!important}
+table{width:100%;border-collapse:collapse;background:#fff}th,td{border:1px solid #ddd;padding:6px;text-align:right}td:last-child{width:48%}
 dialog{width:92%;max-width:420px;border:0;border-radius:12px}label{font-size:13px}
 </style></head><body>
-<header>قهوه مارکت سیرجان</header><main id="main"></main>
-<nav><button onclick="show('list')">کالاها</button><button onclick="edit()">کالای جدید</button><button onclick="show('quick')">فروش سریع</button><button onclick="show('daily')">فروش روزانه</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
+<div id="wm">قهوه مارکت<br>سیرجان</div><div id="top"><div id="tabs"><button onclick="show('quick')">فروش سریع</button><button onclick="edit()">کالای جدید</button><button onclick="show('list')">کالاها</button></div><div id="cats"></div></div><main id="main"></main>
+<nav><button onclick="show('daily')">فروش روزانه</button><button onclick="show('prices')">قیمت‌ها</button><button onclick="show('log')">گردش</button><button onclick="show('backup')">پشتیبان</button></nav>
 <dialog id="dlg"></dialog>
 <script>
 const CATS=['دان قهوه','قهوه فله','کپسول قهوه','قهوه سیلندری','سیروپ‌ها','پودریجات داخلی','دستگاه‌های قهوه‌ساز','دمنوش‌ها','چای','اکسسوری','تراول ماگ','شیکر ورزشی','قمقمه','قوری، لیوان و ماگ','شکلات‌ها','پودریجات خارجی'];
@@ -27,24 +29,41 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const en=s=>String(s).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[٫\/]/g,'.').trim();
 const num=id=>{const n=Number(en($(id).value));return isFinite(n)&&n>0?n:0};
 const fa=n=>Number(n).toLocaleString('fa-IR');
+const money=v=>{const n=Number(en(v).replace(/[,٬،\s]/g,''));return isFinite(n)&&n>0?Math.round(n):0};
+const priceOf=(p,field)=>field==='sealed'?(p.packPrice||(p.unit==='pc'?p.price:0)||0):(p.price||0);
+const cost=(p,field,n)=>Math.round(priceOf(p,field)*n/(field==='open'&&p.unit==='g'?1000:1));
+const priceText=p=>[p.price?`${p.unit==='g'?'هر کیلو':'هر عدد'}: ${fa(p.price)} تومان`:'',p.pack&&p.packPrice?`هر بسته: ${fa(p.packPrice)} تومان`:''].filter(Boolean).join(' | ');
+const priceLine=p=>priceText(p)?`<br><small>${priceText(p)}</small>`:'';
 const unit=p=>p.unit==='g'?'گرم':'عدد';
 const save=()=>{const r=db.transaction('s','readwrite');r.objectStore('s').put(S,'state');r.onerror=r.onabort=()=>alert('ذخیره نشد! حافظه گوشی را بررسی کنید.')};
 const find=id=>S.products.find(p=>p.id===id);
 const stockText=p=>(p.pack?`پلمب: ${fa(p.sealed)} بسته | باز: ${fa(p.open)} ${unit(p)}`:`موجودی: ${fa(p.open)} ${unit(p)}`);
-function show(v){view=v;const m=$('main');
- if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><select id="c"><option value="">همه دسته‌ها</option>${CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select><div id="items"></div>`;
+function pricesView(){const rows=S.products.filter(p=>cat===''||p.cat==cat);
+ const inp=(p,f)=>`<input inputmode="numeric" value="${p[f]?p[f].toLocaleString('en-US'):''}" onchange="setPrice('${p.id}','${f}',this)">`;
+ $('main').innerHTML=rows.length?`<table><tr><th>کالا</th><th>قیمت فروش (تومان)</th></tr>${rows.map(p=>`<tr><td>${esc(p.name)}<br><small>${p.unit==='g'?'هر کیلو':'هر عدد'}</small></td><td>${inp(p,'price')}${p.pack?`<small>هر بسته پلمب</small>${inp(p,'packPrice')}`:''}</td></tr>`).join('')}</table>`:'<p>کالایی نیست.</p>'}
+function setPrice(id,f,el){const p=find(id);p[f]=money(el.value);el.value=p[f]?p[f].toLocaleString('en-US'):'';save()}
+function catsView(){const score=CATS.map((c,i)=>(S.use?.[i]||0));
+ S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(c=>{const p=find(c[0]);if(p)score[p.cat]++})});
+ $('cats').innerHTML=CATS.map((c,i)=>i).sort((a,b)=>score[b]-score[a]||a-b).map(i=>`<button class="${cat===String(i)?'on':''}" onclick="pick('${i}')">${CATS[i]}</button>`).join('');
+ document.documentElement.style.setProperty('--th',$('top').offsetHeight+'px')}
+function pick(i){const x=$('cats').scrollLeft;if(cat===i)cat='';else{cat=i;S.use=S.use||{};S.use[i]=(S.use[i]||0)+1;save()}
+ show(view==='quick'||view==='prices'?view:'list');$('cats').scrollLeft=x;$('cats').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
+function show(v){view=v;const m=$('main');catsView();
+ if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><div id="items"></div>`;
   if(S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())m.insertAdjacentHTML('afterbegin','<button class="del" onclick="send()">امروز پشتیبان نگرفته‌اید — ارسال پشتیبان</button>');
-  $('c').value=cat;$('q').oninput=e=>{q=e.target.value;items()};$('c').onchange=e=>{cat=e.target.value;items()};items()}
+  $('q').oninput=e=>{q=e.target.value;items()};items()}
  if(v==='daily'){m.innerHTML=`<p>هر خط: کد و مقدار، مثل <b>1001 2</b><br><small>کالای عددیِ بسته‌دار: تعداد بسته پلمب (برای فروش از بخش باز بنویسید «باز»).<br>کالای گرمیِ بسته‌دار: گرم (برای بسته پلمب بنویسید «بسته»).</small></p><textarea id="bulk" rows="10" oninput="$('prev').innerHTML=''"></textarea><button onclick="preview()">پیش‌نمایش</button><div id="prev"></div>`}
  if(v==='quick'){m.innerHTML='<div id="cart"></div><input id="qs" placeholder="جستجو با نام یا کد" oninput="qItems()"><div id="qlist"></div>';cartView();qItems()}
+ if(v==='prices')pricesView();
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
  if(v==='backup')m.innerHTML=`<p>اطلاعات فقط روی همین گوشی است. هر شب پشتیبان بگیرید.</p><p>آخرین پشتیبان: ${S.backupAt?new Date(S.backupAt).toLocaleString('fa-IR'):'ندارید'}</p><button onclick="send()">ارسال پشتیبان (تلگرام و…)</button><button class="alt" onclick="exp()">دانلود روی گوشی</button><label>بازیابی از فایل پشتیبان<input type="file" accept=".txt,.json" onchange="imp(this.files[0])"></label>`}
-function items(){const t=en(q);$('items').innerHTML=S.products.filter(p=>(cat===''||p.cat==cat)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <small>کد ${esc(p.code)}</small><br><small>${stockText(p)}</small></div></div>`).join('')||'<p>کالایی نیست.</p>'}
+function items(){const t=en(q);$('items').innerHTML=S.products.filter(p=>(cat===''||p.cat==cat)&&(!t||en(p.name).includes(t)||p.code.includes(t))).map(p=>`<div class="card" onclick="open_('${p.id}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b> <small>کد ${esc(p.code)}</small><br><small>${stockText(p)}</small>${priceLine(p)}</div></div>`).join('')||'<p>کالایی نیست.</p>'}
 function close_(){$('dlg').close();show(view)}
 function open_(id){const p=find(id),others=S.products.filter(x=>x.id!==id&&!x.pack&&x.unit===p.unit);
- $('dlg').innerHTML=`<b>${esc(p.name)}</b><br><small>${stockText(p)}</small>
+ $('dlg').innerHTML=`<b>${esc(p.name)}</b><br><small>${stockText(p)}</small>${priceLine(p)}
  <input id="n" inputmode="decimal" placeholder="مقدار (${unit(p)})">
+ ${p.unit==='g'&&p.price?`<input id="am" inputmode="numeric" placeholder="یا مبلغ (تومان)" oninput="$('n').value=Math.round(money(this.value)/${p.price}*1000)||''">`:''}
  <button onclick="move('${id}','فروش','open')">فروش</button>
  <button class="alt" onclick="move('${id}','ورود','open')">افزودن به موجودی ${p.pack?'باز':''}</button>
  ${p.pack?`<hr><input id="k" inputmode="numeric" placeholder="تعداد بسته پلمب">
@@ -78,17 +97,26 @@ function preview(){const rows=parse($('bulk').value),bad=rows.some(r=>r.err);
 const mainField=p=>p.pack&&p.unit==='pc'?'sealed':'open';
 const amount=(p,field,n)=>`${fa(n)} ${field==='sealed'?'بسته':unit(p)}`;
 function qItems(){const t=en($('qs').value),sold={};S.log.forEach(l=>{if(l.type.startsWith('فروش'))l.changes.forEach(c=>sold[c[0]]=(sold[c[0]]||0)+1)});
- $('qlist').innerHTML=S.products.filter(p=>!t||en(p.name).includes(t)||p.code.includes(t)).sort((a,b)=>(sold[b.id]||0)-(sold[a.id]||0)).map(p=>`<div class="card row" onclick="add('${p.id}','${mainField(p)}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b><br><small>${stockText(p)}</small></div>${p.pack?`<button class="alt" onclick="event.stopPropagation();add('${p.id}','${mainField(p)==='open'?'sealed':'open'}')">${mainField(p)==='open'?'بسته کامل':'از باز'}</button>`:''}</div>`).join('')||'<p>کالایی نیست.</p>'}
-function add(id,field){const p=find(id),c=S.cart||(S.cart={}),k=id+'|'+field;let n=1;
- if(field==='open'&&p.unit==='g'){const v=prompt(`چند گرم ${p.name}؟`,'250');if(v===null)return;n=Number(en(v));if(!(n>0&&isFinite(n)))return alert('مقدار درست نیست.')}
- if((c[k]||0)+n>p[field])return alert('موجودی کافی نیست.');
- c[k]=(c[k]||0)+n;save();cartView()}
-function less(k){const [id,field]=k.split('|');if(field==='open'&&find(id).unit==='g')delete S.cart[k];else if(--S.cart[k]<=0)delete S.cart[k];save();cartView()}
-const cartRows=()=>Object.entries(S.cart||{}).map(([k,n])=>{const [id,field]=k.split('|');return{k,p:find(id),field,n}}).filter(r=>r.p&&(r.field==='open'||r.p.pack));
-function cartView(){const rows=cartRows();$('cart').innerHTML=rows.map(r=>`<div class="card row"><div><b>${esc(r.p.name)}</b><br><small>${amount(r.p,r.field,r.n)}</small></div><button class="del" onclick="less('${r.k}')">−</button></div>`).join('')+(rows.length?`<button onclick="sell()">ثبت فروش (${fa(rows.length)} قلم)</button>`:'<p><small>روی هر کالا بزنید تا به فروش اضافه شود.</small></p>')}
+ $('qlist').innerHTML=S.products.filter(p=>(cat===''||p.cat==cat)&&(!t||en(p.name).includes(t)||p.code.includes(t))).sort((a,b)=>(sold[b.id]||0)-(sold[a.id]||0)).map(p=>`<div class="card row" onclick="add('${p.id}','${mainField(p)}')">${p.img?`<img src="${p.img}">`:''}<div><b>${esc(p.name)}</b><br><small>${stockText(p)}</small>${priceLine(p)}</div>${p.pack?`<button class="alt" onclick="event.stopPropagation();add('${p.id}','${mainField(p)==='open'?'sealed':'open'}')">${mainField(p)==='open'?'بسته کامل':'از باز'}</button>`:''}</div>`).join('')||'<p>کالایی نیست.</p>'}
+function add(id,field){const p=find(id);
+ if(!(field==='open'&&p.unit==='g'))return put(id,field,1);
+ $('dlg').innerHTML=`<b>${esc(p.name)}</b>${priceLine(p)}
+ ${p.price?`<label>مبلغ (تومان)<input id="am" inputmode="numeric" oninput="$('gr').value=Math.round(money(this.value)/${p.price}*1000)||''"></label>`:''}
+ <label>وزن (گرم)<input id="gr" inputmode="decimal" ${p.price?`oninput="$('am').value=Math.round(num('gr')*${p.price}/1000)||''"`:''}></label>
+ <button onclick="addGrams('${id}')">افزودن</button><button class="alt" onclick="$('dlg').close()">انصراف</button>`;
+ $('dlg').showModal();$(p.price?'am':'gr').focus()}
+function addGrams(id){const n=num('gr');if(!n)return alert('مقدار درست نیست.');
+ if(put(id,'open',n,$('am')?money($('am').value):0))$('dlg').close()}
+function put(id,field,n,paid){const p=find(id),c=S.cart||(S.cart={}),m=S.money||(S.money={}),k=id+'|'+field;
+ if((c[k]||0)+n>p[field]){alert('موجودی کافی نیست.');return false}
+ if(field==='open'&&p.unit==='g')m[k]=(c[k]?m[k]||0:0)+(paid||cost(p,field,n));
+ c[k]=(c[k]||0)+n;save();cartView();return true}
+function less(k){const [id,field]=k.split('|');if(field==='open'&&find(id).unit==='g'||--S.cart[k]<=0){delete S.cart[k];if(S.money)delete S.money[k]}save();cartView()}
+const cartRows=()=>Object.entries(S.cart||{}).map(([k,n])=>{const [id,field]=k.split('|');return{k,p:find(id),field,n}}).filter(r=>r.p&&(r.field==='open'||r.p.pack)).map(r=>({...r,money:S.money?.[r.k]||cost(r.p,r.field,r.n)}));
+function cartView(){const rows=cartRows();$('cart').innerHTML=rows.map(r=>`<div class="card row"><div><b>${esc(r.p.name)}</b><br><small>${amount(r.p,r.field,r.n)}${r.money?` — ${fa(r.money)} تومان`:''}</small></div><button class="del" onclick="less('${r.k}')">−</button></div>`).join('')+(rows.some(r=>r.money)?`<p><b>جمع: ${fa(rows.reduce((t,r)=>t+r.money,0))} تومان</b>${rows.some(r=>!r.money)?' <small>(بعضی اقلام قیمت ندارند)</small>':''}</p>`:'')+(rows.length?`<button onclick="sell()">ثبت فروش (${fa(rows.length)} قلم)</button>`:'<p><small>روی هر کالا بزنید تا به فروش اضافه شود.</small></p>')}
 function sell(){const rows=cartRows(),bad=rows.find(r=>r.n>r.p[r.field]);if(bad)return alert(bad.p.name+': موجودی کافی نیست.');
- S.cart={};apply(rows);alert('ثبت شد.');show('quick')}
-function apply(rows){const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,changes:[[r.p.id,r.field,-r.n]]})});
+ S.cart={};S.money={};apply(rows);alert('ثبت شد.');show('quick')}
+function apply(rows){const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,money:r.money||cost(r.p,r.field,r.n),changes:[[r.p.id,r.field,-r.n]]})});
  save()}
 function commit(){const rows=parse($('bulk').value);if(!rows.length||rows.some(r=>r.err))return preview();apply(rows);alert('ثبت شد.');show('list')}
 function undo(){const l=S.log[S.log.length-1],group=l.batch?S.log.filter(x=>x.batch===l.batch):[l];
@@ -103,6 +131,8 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  <input id="name" placeholder="نام کالا" value="${esc(p?.name)}">
  <input id="code" inputmode="numeric" placeholder="کد (خالی = خودکار)" value="${esc(p?.code)}">
  <label>واحد<select id="u"><option value="pc">عدد</option><option value="g">گرم (فله)</option></select></label>
+ <label>قیمت فروش به تومان (اختیاری): گرمی = هر کیلو، عددی = هر عدد<input id="pr" inputmode="numeric" value="${p?.price||''}"></label>
+ <label>قیمت هر بسته پلمب (اختیاری)<input id="ppr" inputmode="numeric" value="${p?.packPrice||''}"></label>
  <label>اندازه هر بسته پلمب (سیلندر = ۳۰۰۰). اگر بسته‌ای نیست، خالی<input id="pk" inputmode="numeric" value="${p?.pack||''}"></label>
  ${p?'':'<input id="s0" inputmode="numeric" placeholder="تعداد بسته پلمب فعلی"><input id="o0" inputmode="decimal" placeholder="موجودی باز فعلی (عدد یا گرم)">'}
  <label>عکس کالا<input id="img" type="file" accept="image/*"></label>
@@ -113,7 +143,7 @@ async function saveP(id){const name=$('name').value.trim(),c=$('cc').value;if(!n
  const code=en($('code').value)||nextCode(c);if(S.products.some(p=>p.code===code&&p.id!==id))return alert('این کد تکراری است.');
  let img;const f=$('img').files[0];if(f)try{img=await shrink(f)}catch{return alert('عکس خوانده نشد.')}
  let p=find(id);if(!p){p={id:Date.now().toString(36),sealed:Math.floor(num('s0')),open:num('o0')};S.products.push(p)}
- Object.assign(p,{name,cat:c,code,unit:$('u').value,pack:num('pk')});if(!p.pack&&p.sealed){p.open+=p.sealed;p.sealed=0}
+ Object.assign(p,{name,cat:c,code,unit:$('u').value,pack:num('pk'),price:money($('pr').value),packPrice:money($('ppr').value)});if(!p.pack&&p.sealed){p.open+=p.sealed;p.sealed=0}
  if(img)p.img=img;save();close_()}
 function delP(id){if(!confirm('حذف شود؟'))return;S.products=S.products.filter(p=>p.id!==id);save();close_()}
 const bName=()=>'coffee-market-backup-'+new Date().toLocaleDateString('en-CA')+'.txt';
