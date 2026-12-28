@@ -42,7 +42,7 @@ nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;back
 nav button{margin:0;padding:6px 2px 3px;font-size:11px;font-weight:500;background:transparent;color:var(--navc);box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button.on{color:var(--teal);font-weight:800}nav svg{width:25px;height:25px}
 .err{color:#c0392b}.row button{width:auto;flex:none;margin:0;min-width:44px;padding:8px 10px}
-#cart{position:sticky;top:var(--th)!important;background:#fff;max-height:35vh!important;overflow:auto}
+#cart{background:#fff;max-height:35vh!important;overflow:auto}#stick{position:sticky;top:var(--th);z-index:2;background:#fff;padding:2px 0}#stick input{margin:3px 0}#hint{margin:0 2px 2px;font-size:12px;color:var(--mut)}
 table{width:100%;border-collapse:separate;border-spacing:0 8px}th{font-size:12px;color:var(--mut);font-weight:600;text-align:right;padding:0 8px}
 td{background:#fff;border:solid var(--line);border-width:1px 0;padding:8px;text-align:right}td:first-child{border-right-width:1px;border-radius:0 14px 14px 0}td:last-child{width:44%;border-left-width:1px;border-radius:14px 0 0 14px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two input,.two select{height:48px;min-width:0}
@@ -141,8 +141,16 @@ select{pointer-events:none}
 #sheet .sf button{margin:0;border-radius:10px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:51;background:#134e4a;color:#fff;border-radius:14px;padding:10px 14px;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}#fpack #s0::placeholder{color:transparent}
+#top{position:fixed;top:0;left:0;right:0;background:none;pointer-events:none}
+#head{position:relative;z-index:1;background:var(--bg);padding-top:8px;pointer-events:auto}#head #bar{margin:0 10px}
+#fold{background:var(--bg);pointer-events:auto}#cats{padding-bottom:4px}main{padding-top:4px}
+#bar #bk{right:auto;left:7px}#bar #bk.due{background:#d9534f;color:#fff}
+#sec{position:absolute;left:96px;right:96px;top:40px;height:19px;line-height:19px;text-align:center;font-size:12px;font-weight:800;color:var(--ink);opacity:0;transition:opacity .2s}
+#top.mini #sec{opacity:1}
+#top.plain #tabs{display:none}#top.plain+main{margin-top:8px}
+#spv{display:none;max-width:100%;max-height:220px;border-radius:12px;margin:6px auto}
 </style></head><body>
-<div id="wm">قهوه مارکت<br>سیرجان</div><div id="top"><header id="bar"><svg aria-hidden="true"><path/></svg><button onclick="openMenu()" aria-label="منو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M9 17h11"/></svg></button><b>قهوه مارکت سیرجان</b></header><div id="tabs"><button onclick="show('quick')">فروش سریع</button><button onclick="edit()">کالای جدید</button><button onclick="show('list')">کالاها</button></div><div id="cats"></div><div id="subs"></div><div id="brands"></div></div><main id="main"></main>
+<div id="wm">قهوه مارکت<br>سیرجان</div><div id="top"><div id="head"><header id="bar"><svg aria-hidden="true"><path/></svg><button onclick="openMenu()" aria-label="منو"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M9 17h11"/></svg></button><b>قهوه مارکت سیرجان</b><button id="bk" type="button" onclick="send()" aria-label="ارسال پشتیبان"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18H6a4 4 0 0 1-.5-7.97A6 6 0 0 1 17 9a4.500 4.500 0 0 1 1 9h-1M12 20v-8M8.500 15.500L12 12l3.500 3.500"/></svg></button><span id="sec"></span></header></div><div id="fold"><div id="tabs"><button onclick="show('quick')">فروش سریع</button><button onclick="edit()">کالای جدید</button><button onclick="show('list')">کالاها</button></div><div id="cats"></div><div id="subs"></div><div id="brands"></div></div></div><main id="main"></main>
 <nav><button onclick="show('daily')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 17v-3M12 17v-5M15 17v-2"/></svg><span>فروش روزانه</span></button><button onclick="show('prices')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.4"/></svg><span>قیمت‌ها</span></button><button onclick="show('log')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg><span>گردش</span></button><button onclick="show('backup')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14v-3a7 7 0 0 1 14 0v3M5 13h2v5H6a2 2 0 0 1-2-2v-1a2 2 0 0 1 1-2zM19 13h-2v5h1a2 2 0 0 0 2-2v-1a2 2 0 0 0-1-2zM17 18c0 2-2 2.500-4 2.500"/></svg><span>پشتیبان</span></button></nav>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
@@ -236,7 +244,7 @@ function addRandom(i){const own=S.products.filter(p=>p.cat+'|'+groupOf(p)===qBra
 function pickSub(x){brand='';const at=$('subs').scrollLeft;sub=sub===x?'':x;if(sub){S.subUse=S.subUse||{};S.subUse[cat+':'+x]=(S.subUse[cat+':'+x]||0)+1;save()}
  show(view==='quick'||view==='prices'?view:'list');$('subs').scrollLeft=at;$('subs').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
 function bagUI(){const u=$('u'),o=u.querySelector('[value=kis]');
- if($('cc').value==='0'){if(!o)u.add(new Option('کیسه','kis'))}else if(o){if(u.value==='kis')u.value='pack';o.remove()}}
+ if($('cc').value==='0'||$('cc').value==='2'){if(!o)u.add(new Option('کیسه','kis'))}else if(o){if(u.value==='kis')u.value='pack';o.remove()}}
 function subUI(v){const c=$('cc').value,list=subOrder(c);$('fsub').style.display=list.length?'':'none';
  $('sc').innerHTML='<option value="">انتخاب دسته فرعی</option>'+list.map(x=>`<option>${x}</option>`).join('');$('sc').value=list.includes(v)?v:''}
 const ICONS=['<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M5 10h12v3a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 11h1.500a2.500 2.500 0 0 1 0 5H16M3 21h17M9 3c-1 1.500 1 2.500 0 4M13 3c-1 1.500 1 2.500 0 4"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle style="fill:var(--f3,#bfe3da)" cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c-5 4-5 10 0 14M10 3c3 3 4 5 4 7"/><ellipse style="fill:var(--f2,#c8935f)" cx="17" cy="17" rx="3.500" ry="4.500" transform="rotate(35 17 17)"/><path d="M15.500 19.500c2-1 1-4 3-5"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M7 8c-3 4-4 13 1 13h8c5 0 4-9 1-13z"/><path style="fill:var(--f2,#c8935f)" d="M8 8L6 4c4 1 8 1 12 0l-2 4z"/><ellipse style="fill:var(--f2,#c8935f)" cx="12" cy="15" rx="2.500" ry="3"/><path d="M11 17.500c1.500-1.500.5-3.500 2-5"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M6 8h12l-1 13H7z"/><path style="fill:var(--f2,#c8935f)" d="M6 4h12v4H6z"/><path d="M9 13h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M5 9h14v10a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z"/><path style="fill:var(--f3,#bfe3da)" d="M7 4h10l2 5H5z"/><circle style="fill:var(--f2,#c8935f)" cx="12" cy="15" r="2.500"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M7 10h8l-1 11H8z"/><path d="M5 10h12M9 10V7h4v3M11 7V3h6"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f2,#c8935f)" d="M6 3h12v18H6z"/><path d="M12 3v12M6 9h12"/><path style="fill:var(--f1,#e9d3b9)" d="M5 15h14v6H5z"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M5 10h12v3a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5z"/><path d="M17 11h1.500a2.500 2.500 0 0 1 0 5H16M3 21h17M9 3c-1 1.500 1 2.500 0 4M13 3c-1 1.500 1 2.500 0 4"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M9 9c-2 1-2 2-2 4v8h10v-8c0-2 0-3-2-4V6H9z"/><path style="fill:var(--f2,#c8935f)" d="M9 3h6v3H9z"/><path d="M7 13h10M7 18h10"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f3,#bfe3da)" d="M7 7h10l-1.500 14h-7z"/><path style="fill:var(--f2,#c8935f)" d="M6 4h12v3H6z"/><path d="M8 12h8"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f2,#c8935f)" d="M8 6h8l2 10H6z"/><ellipse style="fill:var(--f1,#e9d3b9)" cx="12" cy="17.500" rx="8" ry="2"/><ellipse style="fill:var(--f1,#e9d3b9)" cx="12" cy="6" rx="4" ry="1.300"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f3,#bfe3da)" d="M6 9h11v7a4 4 0 0 1-4 4h-3a4 4 0 0 1-4-4z"/><path d="M17 11c4 0 4 6-1 6M6 12L3 8M9 9V7h5v2"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M7 9h10l-1.500 12h-7z"/><path style="fill:var(--f2,#c8935f)" d="M8 5h8l1 4H7zM10 3h4v2h-4z"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f3,#bfe3c4)" d="M12 20C4 18 4 9 5 4c7 0 14 3 13 11-1 3-3 5-6 5z"/><path d="M5 4c4 5 7 9 9 17"/></svg>','<svg viewBox="0 0 24 24" fill="none" style="stroke:var(--ic,#5b3a29)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path style="fill:var(--f1,#e9d3b9)" d="M5 3h14v5H5zM5 8h4v10H5zM4 18h16v3H4z"/><path d="M11 8v3h4V8"/><path style="fill:var(--f2,#c8935f)" d="M11 13h5v2a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2z"/></svg>'];
@@ -254,16 +262,15 @@ function catsView(){let list=level3(cat,sub);
  const k3=key3(cat,sub);if(k3==='blend'||k3==='flavor')list=list.filter(x=>S.products.some(p=>p.cat==cat&&p.sub===sub&&p[k3]===x));
  if(brand&&!list.includes(brand))brand='';const bc=list.length>0;$('brands').style.display=bc?'flex':'none';
  $('brands').innerHTML=bc?brandOrder(list).map(x=>`<button class="${brand===x?'on':''}" onclick="pickBrand('${x}')">${x}</button>`).join(''):'';$('subs').innerHTML=subOrder(cat).map(x=>`<button class="${sub===x?'on':''}" onclick="pickSub('${x}')">${x}</button>`).join('');$('subs').style.display=SUBS[cat]?'flex':'none';$('cats').innerHTML=catOrder().map(i=>`<button class="${cat===String(i)?'on':''}" onclick="pick('${i}')">${ICONS[i]}<span>${CATS[i]}</span></button>`).join('');
- $('top').classList.toggle('plain',view==='settings');document.documentElement.style.setProperty('--th',$('top').offsetHeight+'px')}
+ $('top').classList.toggle('plain',view==='settings'||view==='backup');$('sec').textContent=SEC[view]||'';bkUI();layout()}
 function pick(i){const x=$('cats').scrollLeft;sub='';brand='';if(cat===i)cat='';else{cat=i;S.use=S.use||{};S.use[i]=(S.use[i]||0)+1;save()}
  show(view==='quick'||view==='prices'?view:'list');$('cats').scrollLeft=x;$('cats').querySelector('.on')?.scrollIntoView({block:'nearest',inline:'nearest'})}
-function show(v){if($('dlg').classList.contains('form')){$('dlg').classList.remove('form');$('dlg').close()}if(!going&&view&&v!==view){hist.push(view);if(hist.length>20)hist.shift()}view=v;applyTheme();$('dlg').style.top='';markTab(v);$('wm').style.display=S.noWm?'none':'';const m=$('main');catsView();
+function show(v){if(v!==view){off=0;scrollTo(0,0);lastY=0}if($('dlg').classList.contains('form')){$('dlg').classList.remove('form');$('dlg').close()}if(!going&&view&&v!==view){hist.push(view);if(hist.length>20)hist.shift()}view=v;applyTheme();$('dlg').style.top='';markTab(v);$('wm').style.display=S.noWm?'none':'';const m=$('main');catsView();
  if(v==='settings')m.innerHTML=`<b>تنظیمات</b><p>انتخاب رنگ</p><div class="colors">${THEMES.map(([k,n,a,b])=>`<button class="${(S.theme||'')===k?'on':''}" onclick="setTheme('${k}')"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i><span>${n}</span>${(S.theme||'')===k?'✓':''}</button>`).join('')}</div><div class="card"><div>نمایش نوشته کم‌رنگ «قهوه مارکت سیرجان»</div><input type="checkbox" class="sw" ${S.noWm?'':'checked'} onchange="setWm(this.checked)"></div>`;
  if(v==='list'){m.innerHTML=`<input id="q" placeholder="جستجو با نام یا کد" value="${esc(q)}"><div id="items"></div>`;
-  if(S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())m.insertAdjacentHTML('afterbegin','<button class="del" onclick="send()">امروز پشتیبان نگرفته‌اید — ارسال پشتیبان</button>');
   $('q').oninput=e=>{q=e.target.value;items()};items()}
- if(v==='daily'){m.innerHTML=`<p>هر خط: کد و مقدار، مثل <b>1001 2</b><br><small>کالای عددیِ بسته‌دار: تعداد بسته پلمب (برای فروش از بخش باز بنویسید «باز»).<br>کالای گرمیِ بسته‌دار: گرم (برای بسته پلمب بنویسید «بسته»).</small></p><textarea id="bulk" rows="10" oninput="$('prev').innerHTML=''"></textarea><button onclick="preview()">پیش‌نمایش</button><div id="prev"></div>`}
- if(v==='quick'){m.innerHTML='<div id="cart"></div><input id="qs" placeholder="جستجو با نام یا کد" oninput="qItems()"><div id="qlist"></div>';cartView();qItems()}
+ if(v==='daily'){m.innerHTML=`<p>هر خط: کد و مقدار، مثل <b>1001 2</b><br><small>کالای عددیِ بسته‌دار: تعداد بسته پلمب (برای فروش از بخش باز بنویسید «باز»).<br>کالای گرمیِ بسته‌دار: گرم (برای بسته پلمب بنویسید «بسته»).</small></p><textarea id="bulk" rows="10" oninput="$('prev').innerHTML=''"></textarea><button onclick="preview()">پیش‌نمایش</button><div id="prev"></div><hr><b>از روی عکس دست‌نوشته</b><p><small>عکس را انتخاب کنید و برای Claude بفرستید. دستور کار کپی می‌شود؛ اگر همراه عکس نرفت، آن را بچسبانید. جواب را در کادر بالا بچسبانید و «پیش‌نمایش» را بزنید.</small></p><div class="two"><label class="pick">گرفتن عکس<input type="file" accept="image/*" capture="environment" onchange="salePhoto(this)"></label><label class="pick">از گالری<input type="file" accept="image/*" onchange="salePhoto(this)"></label></div><img id="spv" alt=""><button id="ssend" style="display:none" onclick="sendPhoto()">فرستادن عکس برای خواندن</button>`}
+ if(v==='quick'){m.innerHTML='<p id="hint">روی هر کالا بزنید تا به فروش اضافه شود.</p><div id="stick"><div id="cart"></div><input id="qs" placeholder="جستجو با نام یا کد" oninput="qItems()"></div><div id="qlist"></div>';cartView();qItems()}
  if(v==='prices')pricesView();
  if(v==='log'){m.innerHTML=S.log.slice().reverse().slice(0,200).map(l=>`<div class="card"><div><b>${esc(l.name)}</b><br><small>${l.type}: ${fa(l.qty)} — ${new Date(l.t).toLocaleString('fa-IR')}</small></div></div>`).join('')||'هنوز گردشی ثبت نشده.';
   if(S.log.length)m.insertAdjacentHTML('afterbegin','<button class="alt" onclick="undo()">برگرداندن آخرین عملیات</button>')}
@@ -280,7 +287,7 @@ document.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-holdX,e.clie
 ['pointerup','pointercancel','scroll'].forEach(n=>document.addEventListener(n,holdStop,true));
 document.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.hold')||held)e.preventDefault()});
-function close_(){$('dlg').style.top='';$('dlg').classList.remove('form');$('dlg').close();show(view)}
+function close_(){if($('dlg').classList.contains('form')){off=0;fold(0);$('sec').textContent=SEC[view]||''}$('dlg').style.top='';$('dlg').classList.remove('form');$('dlg').close();show(view)}
 function bulkSelect(p){const base=bulkName(p),list=S.products.filter(x=>x.unit==='g'&&!x.pack),to=list.find(x=>x.id===p.bulkId)||list.find(x=>x.name===base||x.name===base+' (فله)');
  return `<label>اضافه شود به<select id="to">${to?'':`<option value="">ساخت خودکار: ${esc(base)} (فله)</option>`}${list.map(x=>`<option value="${x.id}" ${x===to?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label>`}
 function packDialog(p){
@@ -309,7 +316,7 @@ function openCtn(id){const p=find(id);if(p.sealed<1)return alert('کارتن م�
 const bulkName=p=>p.name.replace(/[(]?\s*(۱۲۵۰|۱۰۰۰|۵۰۰|۲۵۰|۸۰۰|1250|1000|800|500|250)\s*(گرمی|گرم)\s*[)]?/g,' ').replace(/\s+/g,' ').trim()||p.name;
 function toBulk(id){const p=find(id);if(p.sealed<1)return alert(kindOf(p)==='kis'?'کیسه‌ای در فروشگاه نیست.':'پک موجود ندارید.');
  let to=find($('to').value);
- if(!to){const c=p.cat=='0'||p.cat=='1'?'2':p.cat;to={id:Date.now().toString(36),name:bulkName(p)+' (فله)',cat:c,code:nextCode(c),kind:'g',unit:'g',pack:0,sealed:0,open:0,price:kindOf(p)==='kis'?p.price||0:0,packPrice:0};if(p.img)to.img=p.img;if(p.cat==='0')to.sub=p.sub;if(p.blend)to.blend=p.blend;if(p.auto)to.auto=true;S.products.push(to)}
+ if(!to){const c=p.cat=='0'||p.cat=='1'?'2':p.cat;to={id:Date.now().toString(36),name:bulkName(p)+' (فله)',cat:c,code:nextCode(c),kind:'g',unit:'g',pack:0,sealed:0,open:0,price:kindOf(p)==='kis'?p.price||0:0,packPrice:0};if(p.img)to.img=p.img;if(p.cat==='0'||p.cat==='2')to.sub=p.sub;if(p.blend)to.blend=p.blend;if(p.auto)to.auto=true;S.products.push(to)}
  p.bulkId=to.id;p.sealed--;to.open+=p.pack;record(p,'فله شدن',1,[[id,'sealed',-1],[to.id,'open',p.pack]]);
  alert(`${fa(p.pack)} گرم به «${to.name}» اضافه شد.`)}
 function open_(id){hit(id);const p=find(id),others=S.products.filter(x=>x.id!==id&&!x.pack&&x.unit===p.unit);
@@ -353,6 +360,13 @@ function parse(text){const left={},rows=[];
   if(left[k]<0)return r.err=`${p.name}: موجودی کافی نیست`;
   Object.assign(r,{p,n,field,after:left[k]})});
  return rows}
+let saleFile=null;
+function salePhoto(el){const f=el.files[0];if(!f)return;saleFile=f;$('spv').src=URL.createObjectURL(f);$('spv').style.display='block';$('ssend').style.display=''}
+function salePrompt(){return 'این عکس فهرست دست‌نویس فروش امروز فروشگاه است. هر قلم را با فهرست کالاهای زیر تطبیق بده و فقط خط‌هایی به شکل «کد مقدار» بده، بدون توضیح اضافه. کالای گرمی را به گرم و کالای عددی را به تعداد بنویس. برای فروش بسته کاملِ کالای گرمی، بعد از مقدار بنویس «بسته». برای فروش از بخش بازِ کالای عددیِ بسته‌دار بنویس «باز». هر خطی را که مطمئن نیستی حدس نزن و جدا زیر عنوان «نامشخص» بنویس.\n\nکد | نام | واحد\n'+
+ S.products.map(p=>`${p.code} | ${p.name} | ${p.unit==='g'?'گرم':p.pack?'بسته':'عدد'}${p.unit==='g'&&p.pack?` (بسته ${p.pack} گرمی)`:''}`).join('\n')}
+async function sendPhoto(){if(!saleFile)return;const text=salePrompt();try{await navigator.clipboard.writeText(text)}catch{}
+ if(!navigator.canShare?.({files:[saleFile]}))return alert('دستور کار کپی شد. برنامه Claude را باز کنید، عکس را پیوست کنید و دستور را بچسبانید.');
+ try{await navigator.share({files:[saleFile],text})}catch(e){if(e.name!=='AbortError')alert('ارسال نشد. عکس را دستی در Claude پیوست کنید و دستور کپی‌شده را بچسبانید.')}}
 function preview(){const rows=parse($('bulk').value),bad=rows.some(r=>r.err);
  $('prev').innerHTML=rows.map(r=>`<div class="card"><div>${r.err?`<span class="err">خط ${fa(r.i)} «${esc(r.line)}»: ${esc(r.err)}</span>`:`<b>${esc(r.p.name)}</b><br><small>فروش ${fa(r.n)} ${r.field==='sealed'?'بسته':unit(r.p)} — باقی‌مانده ${fa(r.after)}</small>`}</div></div>`).join('')+(!rows.length?'<p>چیزی ننوشته‌اید.</p>':bad?'<p class="err">اول خط‌های خطادار را اصلاح کنید.</p>':`<button onclick="commit()">تأیید و کسر از موجودی (${fa(rows.length)} قلم)</button>`)}
 const mainField=p=>p.pack&&(p.unit==='pc'||kindOf(p)==='kis'&&!p.open)?'sealed':'open';
@@ -374,7 +388,7 @@ function put(id,field,n,paid){const p=find(id),c=S.cart||(S.cart={}),m=S.money||
  c[k]=(c[k]||0)+n;save();cartView();return true}
 function less(k){const [id,field]=k.split('|');if(field==='open'&&find(id).unit==='g'||--S.cart[k]<=0){delete S.cart[k];if(S.money)delete S.money[k]}save();cartView()}
 const cartRows=()=>Object.entries(S.cart||{}).map(([k,n])=>{const [id,field]=k.split('|');return{k,p:find(id),field,n}}).filter(r=>r.p&&(r.field==='open'||r.p.pack)).map(r=>({...r,money:S.money?.[r.k]||cost(r.p,r.field,r.n)}));
-function cartView(){const rows=cartRows();$('cart').innerHTML=rows.map(r=>`<div class="card row"><div><b>${esc(r.p.name)}</b><br><small>${amount(r.p,r.field,r.n)}${r.money?` — ${fa(r.money)} تومان`:''}</small></div><button class="del" onclick="less('${r.k}')">−</button></div>`).join('')+(rows.some(r=>r.money)?`<p><b>جمع: ${fa(rows.reduce((t,r)=>t+r.money,0))} تومان</b>${rows.some(r=>!r.money)?' <small>(بعضی اقلام قیمت ندارند)</small>':''}</p>`:'')+(rows.length?`<button onclick="sell()">ثبت فروش (${fa(rows.length)} قلم)</button>`:'<p><small>روی هر کالا بزنید تا به فروش اضافه شود.</small></p>')}
+function cartView(){const rows=cartRows();$('cart').innerHTML=rows.map(r=>`<div class="card row"><div><b>${esc(r.p.name)}</b><br><small>${amount(r.p,r.field,r.n)}${r.money?` — ${fa(r.money)} تومان`:''}</small></div><button class="del" onclick="less('${r.k}')">−</button></div>`).join('')+(rows.some(r=>r.money)?`<p><b>جمع: ${fa(rows.reduce((t,r)=>t+r.money,0))} تومان</b>${rows.some(r=>!r.money)?' <small>(بعضی اقلام قیمت ندارند)</small>':''}</p>`:'')+(rows.length?`<button onclick="sell()">ثبت فروش (${fa(rows.length)} قلم)</button>`:'');$('hint').style.display=rows.length?'none':''}
 function sell(){const rows=cartRows(),bad=rows.find(r=>r.n>r.p[r.field]);if(bad)return alert(bad.p.name+': موجودی کافی نیست.');
  S.cart={};S.money={};apply(rows);alert('ثبت شد.');show('quick')}
 function apply(rows){const t=Date.now();rows.forEach(r=>{r.p[r.field]-=r.n;S.log.push({t,batch:t,name:r.p.name,type:r.field==='sealed'?'فروش بسته':'فروش',qty:r.n,money:r.money||cost(r.p,r.field,r.n),changes:[[r.p.id,r.field,-r.n]]})});
@@ -443,7 +457,7 @@ function edit(id){const p=id?find(id):null;if($('dlg').open)$('dlg').close();
  <label class="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.500"/><path d="M5 18l5-5 4 4 2-2 4 4"/></svg>از گالری<input id="img" type="file" accept="image/*" onchange="picked(this)"></label></div>
  <button onclick="saveP('${id||''}')">ذخیره</button>${p?`<button class="del" onclick="delP('${id}')">حذف کالا</button>`:''}<button class="alt" onclick="close_()">انصراف</button>`;
  $('dlg').dataset.kind=p?kindOf(p):'';$('dlg').dataset.flavor=p?.flavor||(!p&&cat==='8'?brand:'');$('cc').value=p?p.cat:(cat||0);subUI(p?p.sub:sub);brUI(p?p.brand:sub===CYL?brand:'');blUI(p?p.blend:sub===CYL?'':brand);ctUI(p?p.ctn:brand);syUI();bagUI();$('u').value=p?kindOf(p):'pack';if($('cc').value==='6'&&p&&kindOf(p)==='single')$('u').value=p.sub==='کارتنی'?'ctn':'pack';wtUI(isPack?p.pack:p&&kindOf(p)==='ctn'?Math.round(p.pack/p.per):0);if(!p)syDefault();kindUI();wpUI();['cc','sc','br','bl','ct','fv','code','pr','pkp','ppr','upr','o0','s0','d0','per'].forEach(i=>$(i)?.classList.add('ic'));
- $('dlg').classList.add('form');$('dlg').style.top=$('tabs').getBoundingClientRect().bottom+4+'px';$('dlg').show();$('dlg').scrollTop=0;if(!p)markTab('new')}
+ $('dlg').classList.add('form');off=0;formY=0;fold(0);$('dlg').show();$('dlg').scrollTop=0;if(!p)markTab('new')}
 const shrink=f=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const c=document.createElement('canvas'),r=Math.min(1,300/Math.max(i.width,i.height));c.width=i.width*r;c.height=i.height*r;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=no;i.src=u});
 function autoName(c){const s=SUBS[c]?$('sc').value:'',br=c==='1'&&s===CYL?$('br').value:'',bl=BLEND_CATS.includes(c)?$('bl').value:'',fl=c==='8'?$('fv').value:c==='10'?$('fl').value.trim():'',ct=isCtn(c,s)?($('u').value==='ctn'?ctnText():$('ct').value):'';
  const n=[br||s,bl==='نامشخص'?'':bl,fl,ct].filter(Boolean).join(' '),pre=c==='8'?'سیروپ ':c==='10'?'کپسول ':'';return n?pre+n:CATS[c]}
@@ -471,6 +485,21 @@ async function saveP(id){const c=$('cc').value,sb=c==='8'?$('sc').value:'',fl=c=
 function again(k){edit();$('cc').value=k.cc;subUI(k.sc);brUI(k.br);blUI(k.bl);ctUI(k.ct);syUI();bagUI();$('fv').value=k.fv;$('fl').value=k.fl;$('u').value=k.u;
  wtUI();$('wt').value=k.wt;$('wtc').value=k.wtc;$('kg').value=k.kg;$('per').value=k.per;kindUI();wpUI()}
 let toastT;function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2500)}
+const SEC={list:'کالاها',quick:'فروش سریع',daily:'فروش روزانه',prices:'قیمت‌ها',log:'گردش',backup:'پشتیبان',settings:'تنظیمات'};
+// هنگام اسکرول به پایین سردسته‌ها همراه صفحه بالا می‌روند و با اسکرول به بالا کامل برمی‌گردند
+let off=0,lastY=0,formY=0,formLock=0;history.scrollRestoration='manual';
+function layout(){const h=$('head').offsetHeight,f=$('fold').offsetHeight;off=Math.min(off,f);
+ $('fold').style.transform=`translateY(${-off}px)`;document.body.style.paddingTop=h+f+'px';
+ document.documentElement.style.setProperty('--th',h+f-off+'px');$('top').classList.toggle('mini',off>40);
+ const d=$('dlg');if(d.classList.contains('form'))d.style.top=h+Math.max(0,$('tabs').offsetHeight+16-off)+4+'px'}
+function fold(v,smooth){$('fold').style.transition=smooth?'transform .2s':'none';off=v;layout()}
+addEventListener('scroll',()=>{if($('dlg').classList.contains('form'))return;const y=Math.max(0,scrollY),d=y-lastY;lastY=y;
+ if(d>0)fold(Math.min(off+d,y,$('fold').offsetHeight));else if(d<-4||y<5)fold(0,true)},{passive:true});
+function formScroll(){const d=$('dlg');if(!d.classList.contains('form'))return;const y=d.scrollTop,dy=y-formY;formY=y;if(Date.now()<formLock)return;
+ if(dy>4&&!off&&y>20&&d.scrollHeight-d.clientHeight>$('tabs').offsetHeight+60){formLock=Date.now()+300;$('sec').textContent=d.querySelector('.fh b').textContent;fold($('fold').offsetHeight,true)}
+ else if(off&&(dy<-4||y<2)){formLock=Date.now()+300;fold(0,true)}}
+$('dlg').addEventListener('scroll',formScroll,{passive:true});
+new ResizeObserver(()=>layout()).observe($('fold'));
 const hist=[];let going=false;
 // دکمه برگشت گوشی: به ازای هر صفحه یا پنجره باز، یک خانه در تاریخچه
 const depth=()=>hist.length+($('dlg').open?1:0)+($('sheet')?.open?1:0)+($('menu').open?1:0);
@@ -481,7 +510,8 @@ addEventListener('popstate',()=>{if($('sheet').open)$('sheet').close();else if($
 function delP(id){if(!confirm('حذف شود؟'))return;S.products=S.products.filter(p=>p.id!==id);save();close_()}
 const bName=()=>'coffee-market-backup-'+new Date().toLocaleDateString('en-CA')+'.txt';
 const bFile=()=>new File([JSON.stringify({...S,backupAt:Date.now()})],bName(),{type:'text/plain'});
-function done(){S.backupAt=Date.now();save();show(view)}
+function done(){S.backupAt=Date.now();save();if(view==='backup')show(view);else bkUI()}
+function bkUI(){$('bk').classList.toggle('due',!!S.products.length&&new Date(S.backupAt||0).toDateString()!==new Date().toDateString())}
 async function send(){const f=bFile();
  if(!navigator.canShare?.({files:[f]}))return exp();
  try{await navigator.share({files:[f]});done()}catch(e){if(e.name!=='AbortError')exp()}}
@@ -502,7 +532,7 @@ const CYCLE=['box','cup','capsule','bottle','grinder','tag','bag','pack','mug','
 function rowIcon(sel,o,i){const t=o.text;if(sel.id==='bl')return L[i<2?'beans':/ربوستا/.test(t)?'mug':/نامشخص/.test(t)?'leaf':CYCLE[(i-2)%CYCLE.length]];
  if(!o.value)return L.boxp;const m=ROW.find(r=>r[0].test(t));return L[m?m[1]:CYCLE[(i-1+CYCLE.length)%CYCLE.length]]}
 function openSheet(sel){const sh=$('sheet'),title=sel.id==='sc'&&sel.options[0]?sel.options[0].text:SHEET_TITLES[sel.id]||'انتخاب کنید';
- sh.innerHTML=`<div class="sh">${L[{cc:'folder',sc:'boxp',bl:'beans'}[sel.id]]||TAG}<b>${esc(title)}</b><button type="button" data-x aria-label="بستن">×</button></div><input type="search" placeholder="${{cc:'جستجوی دسته‌بندی...',sc:'جستجوی دسته فرعی...',bl:'جستجوی درصد...',br:'جستجوی برند...',fv:'جستجوی طعم...'}[sel.id]||'جستجو...'}"><div class="opts"></div><div class="sf"><button type="button" data-ok>تأیید</button><button type="button" class="alt" data-x>انصراف</button></div>`;
+ sh.innerHTML=`<div class="sh">${L[{cc:'folder',sc:'boxp',bl:'beans'}[sel.id]]||TAG}<b>${esc(title)}</b><button type="button" data-x aria-label="بستن">×</button></div><input type="search" placeholder="${{cc:'جستجوی دسته‌بندی...',sc:'جستجوی دسته فرعی...',bl:'جستجوی درصد...',br:'جستجوی برند...',fv:'جستجوی طعم...'}[sel.id]||'جستجو...'}"><div class="opts"></div>`;
  const box=sh.querySelector('.opts');
  [...sel.options].forEach((o,n)=>{const l=document.createElement('label');
   l.innerHTML=`<i>${rowIcon(sel,o,n)}</i><span>${esc(o.text)}</span><input type="radio" name="opt">`;
@@ -510,8 +540,8 @@ function openSheet(sel){const sh=$('sheet'),title=sel.id==='sc'&&sel.options[0]?
  const norm=t=>en(t).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/\u200c/g,' ').toLowerCase();
  sh.querySelector('[type=search]').oninput=e=>{const q=norm(e.target.value.trim());box.querySelectorAll('label').forEach(l=>l.style.display=norm(l.textContent).includes(q)?'':'none')};
  sh.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>sh.close());
- sh.querySelector('[data-ok]').onclick=()=>{const r=box.querySelector(':checked');sh.close();
-  if(r&&r.value!==sel.value){sel.value=r.value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}};
+ box.querySelectorAll('input').forEach(r=>r.onclick=()=>{sh.close();
+  if(r.value!==sel.value){sel.value=r.value;sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}))}});
  sh.showModal();sh.querySelector('[data-x]').focus();box.querySelector(':checked')?.closest('label').scrollIntoView({block:'nearest'})}
 document.addEventListener('click',e=>{if(e.target.closest('#sheet'))return;
  const sel=[...(e.target.querySelectorAll?.('select')||[])].find(s=>{const r=s.getBoundingClientRect();return r.width&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
